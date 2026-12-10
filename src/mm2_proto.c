@@ -525,6 +525,12 @@ int mm2_proto_tile_pixel(int key,int row,int bit) {
 }
 
 static int damage_hook(uint16_t addr) {
+    if(mm2_coop_learner() && mm2_coop_seat()==1) {
+        /* Keep the native STA/hurt path, including knockback, but make its
+         * health result nonfatal for either learner character. */
+        CycModRegs r;cyc_mod_regs(&r);r.a=28;
+        r.p=(uint8_t)((r.p&~0xC3)|1);cyc_mod_set_regs(&r);return 0;
+    }
     if (!mm2_proto_enabled()) return 0;
     (void)addr;
     CycModRegs r;

@@ -13,6 +13,8 @@
 #include "mm2_coop.h"
 #include "mm2_net.h"
 #include "mm2_coop_menu.h"
+#include "cyc_interpolation.h"
+#include "cyc_render.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -46,7 +48,7 @@ static int s_ready;
 #define EACH(call) for (int i = 0; i < s_parts; i++) { call; }
 
 static void m_power_on(void *ctx) { (void)ctx; EACH(if (s_part[i]->power_on) s_part[i]->power_on(s_part[i]->ctx)) }
-static void m_frame_begin(void *ctx) { (void)ctx; EACH(if (s_part[i]->frame_begin) s_part[i]->frame_begin(s_part[i]->ctx)) }
+static void m_frame_begin(void *ctx) { (void)ctx;cyc_interpolation_frame_begin(); EACH(if (s_part[i]->frame_begin) s_part[i]->frame_begin(s_part[i]->ctx)) }
 static void m_frame_end(void *ctx) {
     (void)ctx;
 #ifdef MM2_HAS_WIDESCREEN
@@ -54,8 +56,16 @@ static void m_frame_end(void *ctx) {
     if (mm2_bp_tiles_pending()) mm2_ws_precompose();
 #endif
     EACH(if (s_part[i]->frame_end) s_part[i]->frame_end(s_part[i]->ctx))
+    if(cyc_interpolation_enabled()) {
+        int w,h;const uint32_t *pixels=cyc_render_present(&w,&h);
+        cyc_interpolation_complete(pixels,w,h);
+    }
 }
-static void m_state_loaded(void *ctx) { (void)ctx; EACH(if (s_part[i]->state_loaded) s_part[i]->state_loaded(s_part[i]->ctx)) }
+static void m_state_loaded(void *ctx) {
+    (void)ctx;cyc_interpolation_reset();cyc_interpolation_frame_begin();
+    EACH(if (s_part[i]->state_loaded) s_part[i]->state_loaded(s_part[i]->ctx))
+    if(cyc_interpolation_enabled()) {int w,h;const uint32_t *p=cyc_render_present(&w,&h);cyc_interpolation_complete(p,w,h);}
+}
 static void m_tcp_setup(void *ctx) { (void)ctx; EACH(if (s_part[i]->tcp_setup) s_part[i]->tcp_setup(s_part[i]->ctx)) }
 static void m_audio_mix(void *ctx, int16_t *s, size_t n) { (void)ctx; EACH(if (s_part[i]->audio_mix) s_part[i]->audio_mix(s_part[i]->ctx, s, n)) }
 static void m_input(void *ctx, uint8_t b[2]) { (void)ctx; EACH(if (s_part[i]->input) s_part[i]->input(s_part[i]->ctx, b)) }
@@ -121,6 +131,7 @@ static void init(void) {
     s_merged.options = s_options;
     s_merged.option_count = s_option_count;
     s_merged.option = m_option;
+    cyc_interpolation_attach(&s_merged);
 }
 
 const CycHostExtras *cyc_host_extras(void) {

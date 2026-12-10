@@ -88,6 +88,7 @@ nesrecomp_add_cycle_game(MegaMan2Recomp
     REGION "${megaman2_region}"
     BOXART "${CMAKE_CURRENT_SOURCE_DIR}/boxart.tga"
     WIDESCREEN WIDESCREEN_OPTIONS "${CMAKE_CURRENT_SOURCE_DIR}/mods/widescreen_options.toml"
+    INTERPOLATION
     HOST_EXTRAS ${MM2_HOST_EXTRAS})
 target_compile_definitions(MegaMan2Recomp PRIVATE MM2_HAS_WIDESCREEN=1)
 target_include_directories(MegaMan2Recomp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_BINARY_DIR}" "${NESRECOMP_ROOT}/runner/src")

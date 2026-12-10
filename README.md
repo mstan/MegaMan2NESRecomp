@@ -97,6 +97,8 @@ original framing; the pause menu stays wide.
 | Feature | What it does | Default |
 |---|---|:---:|
 | **Co-op** | Two players at once as Mega Man and Proto Man, locally or online. | Off |
+| **Player 2 Learner Mode** | P2 keeps hurt reactions without losing health, and returns safely beside P1 after fatal hazards or being left behind. Automatically enables Co-op. | Off |
+| **High Refresh Rate** | Interpolates camera and object motion at your display rate or a custom 60–360 FPS target. | Off |
 | **Proto Man** | Play as Proto Man, and switch characters with Select. | Off |
 | **Slide** | Mega Man 4's slide. Needs your Mega Man 4 ROM. | Off |
 | **Charge shot** | Mega Man 4's charged Mega Buster. Needs your Mega Man 4 ROM. | Off |
@@ -107,6 +109,18 @@ original framing; the pause menu stays wide.
 
 Turn features on and off in the launcher's **Mods** page. Remap controls in
 **Controls**, for controllers and keyboard.
+
+High Refresh Rate keeps gameplay, collision, original animation drawings and
+audio at their original speed. It adds about one game frame (16.6 ms) of visual
+delay. Actual output depends on the display and hardware; scene changes and
+teleports use completed pictures instead of stretching motion across them.
+
+Learner Mode always applies to player two, whether they are Mega Man or Proto
+Man. Their health meter is hidden unless **Show player two's health bar** is
+enabled; weapon energy remains visible. P1 leads the shared camera, doors and
+pause menu. A learner's rescue never spends a life or stops P1; P1's death
+restarts the team normally. A rescue waits for safe ground beside P1. In a
+shared view, being offscreen for about two seconds also requests a rescue.
 
 ## Getting started
 

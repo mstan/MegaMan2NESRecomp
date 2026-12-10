@@ -6,6 +6,7 @@
 #include "mm2_ws.h"
 #include "cyc_render.h"
 #include "cyc_video.h"
+#include "cyc_interpolation.h"
 #include "mod_savestate.h"
 #include "mod_function_hooks.h"
 #include <string.h>
@@ -184,6 +185,7 @@ void mm2_coop_hud(uint32_t *out,int W,int H,int own) {
         if(own>=0&&seat!=own)continue;
         int top=8+(own<0?seat*76:0);
         for(int meter=0;meter<2;meter++)for(int y=0;y<56;y++)for(int x=0;x<8;x++) {
+            if(seat==1 && !meter && !mm2_coop_learner_health())continue;
             int v=s_meters[seat][meter][y*8+x];
             if(v) {
                 uint32_t color=mm2_coop_color(seat,v/4,v&3,0);
@@ -302,20 +304,29 @@ static void scene(uint32_t *out,int seat,int W) {
         if(captured)out[y*W+x]=s_transition_bg[y*256+x];
         s_opaque[y*W+x]=(uint8_t)(v!=0);
     }
+    int iv=mm2_interpolation_background(seat>=0 && mm2_coop_view_mode()==1?seat:0,
+        seat>=0 && mm2_coop_view_mode()==1?seat*256:0,W,cam,1,out,s_opaque,palette);
     if(!mm2_coop_menu_active())for(int i=f->count-1;i>=0;i--) {
         const Mm2Part *p=&f->parts[i];if(p->flags&MM2_PART_HUD)continue;
         int sx=p->rel+f->cam-cam;
+        uint32_t pixels[64]={0};
         for(int y=0;y<8;y++)for(int x=0;x<8;x++) {
-            int px=sx+x,py=p->y+1+y;if(px<0||px>=W||py<0||py>=240)continue;
-            if((p->attr&32)&&s_opaque[py*W+px])continue;
+            int px=sx+x,py=p->y+1+y;if(py<0||py>=240)continue;
             int row=(p->attr&128)?7-y:y,bit=(p->attr&64)?x:7-x;
             uint16_t a=(uint16_t)(cyc_render_line_sprite_table(py)+p->tile*16+row);
             int v=(p->flags&MM2_PART_CHARACTER)?mm2_proto_tile_pixel(p->character_key,row,bit):
                 ((cyc_render_chr(a)>>bit)&1)|(((cyc_render_chr(a+8)>>bit)&1)<<1);
-            if(v)out[py*W+px]=mm2_coop_color((p->flags&32)!=0,p->attr&3,v,p->flags);
+            if(v) {
+                uint32_t color=mm2_coop_color((p->flags&32)!=0,p->attr&3,v,p->flags);
+                pixels[y*8+x]=color;
+                if(px>=0 && px<W && !((p->attr&32)&&s_opaque[py*W+px]))out[py*W+px]=color;
+            }
         }
+        mm2_interpolation_part(iv,p,sx,pixels);
     }
+    cyc_interpolation_overlay_begin(iv,out);
     mm2_coop_hud(out,W,240,seat);
+    cyc_interpolation_overlay_end(iv,out);
 }
 int mm2_coop_shared_fallback(uint32_t *out,int W,int H) {
     if(!mm2_coop_enabled() || mm2_coop_view_mode() || H!=240 || W<256 || W>CYC_VIDEO_MAX_WIDTH ||

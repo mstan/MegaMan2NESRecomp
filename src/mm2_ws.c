@@ -11,6 +11,7 @@
 #include "cyc_host_extras.h"
 #include "cyc_render.h"
 #include "cyc_video.h"
+#include "cyc_interpolation.h"
 #include "mod_function_hooks.h"
 #include "mod_runtime.h"
 #include "mod_savestate.h"
@@ -40,6 +41,39 @@ static FILE *s_log;
 static int s_ext_left, s_ext_right, s_ext_valid;
 static int s_nx0, s_nx0_valid, s_nx0_w;       /* the native picture's canvas column, slewed (see render) */
 static int s_vt_hold, s_hud_left;             /* a vertical transition is under way: extents and columns are held */
+static int s_interpolation_view=-1;
+
+/* Capture only data here. The shared engine owns matching, interpolation,
+ * buffers and publication, and never calls these cartridge helpers at present. */
+int mm2_interpolation_background(int view,int canvas_x,int W,int cam,int painter,
+    const uint32_t *pixels,const uint8_t *opaque,const uint32_t *palette) {
+    const Mm2Frame *f=&g_mm2_frame;
+    if(!cyc_interpolation_enabled() || !f->valid || f->stage_on!=MM2_SCENE_STAGE ||
+       f->scroll_direction || f->native_arena || f->native_background || mm2_coop_menu_active())return -1;
+    if(!mm2_world_ready() && !mm2_world_init())return -1;
+    if(!mm2_coop_enabled())mm2_world_sync(f->stage,f->cam);
+    int iv=cyc_interpolation_view(view,canvas_x,W,cam,painter!=0),stride;
+    if(iv<0)return -1;
+    uint8_t *op;uint32_t *bg=cyc_interpolation_background(iv,&op,&stride);
+    uint32_t colors[16];for(int i=0;i<16;i++)colors[i]=palette?palette[i]:cyc_render_color(i);
+    for(int y=0;y<240;y++)for(int x=-CYC_INTERPOLATION_MARGIN;x<W+CYC_INTERPOLATION_MARGIN;x++) {
+        size_t to=(size_t)y*stride+x+CYC_INTERPOLATION_MARGIN;
+        if(x>=0 && x<W) {bg[to]=pixels[y*W+x];op[to]=opaque?opaque[y*W+x]:0;continue;}
+        int wx=cam+x;uint8_t tile,pal;int value=0;
+        if(wx>=f->comp_left*256 && wx<(f->comp_right+1)*256 && mm2_world_shadow_tile(f->stage,wx,y,&tile,&pal)) {
+            uint16_t a=(uint16_t)(cyc_render_line_bg_table(y)+tile*16+(y&7));int bit=7-(wx&7);
+            value=((cyc_render_chr(a)>>bit)&1)|(((cyc_render_chr(a+8)>>bit)&1)<<1);
+            bg[to]=colors[value?pal*4+value:0];
+        } else bg[to]=0xFF000000u;
+        op[to]=(uint8_t)(value!=0);
+    }
+    return iv;
+}
+void mm2_interpolation_part(int view,const Mm2Part *p,int x,const uint32_t pixels[64]) {
+    uint64_t source=(p->flags&(MM2_PART_HUD|MM2_PART_FOREIGN))?0:p->source;
+    cyc_interpolation_sprite(view,source,p->root_x,p->root_y,x,p->y+1,pixels,
+        (p->attr&32)?CYC_INTERPOLATION_BEHIND:0);
+}
 enum { NX0_SLEW = 5 };
 static uint64_t s_ext_clock, s_ext_gen;
 
@@ -88,6 +122,7 @@ static void claim_reset(int W, int H) { memset(s_claim, 0, (size_t)W * (size_t)H
 
 static int draw_part(uint32_t *out, const uint8_t *behind, int W, int H, int cx, int native_x0, const Mm2Part *p) {
     int drawn = 0;
+    uint32_t pixels[64]={0};
     for (int r = 0; r < 8; r++) {
         int py = p->y + 1 + r;
         if (py < 0 || py >= H || py >= 240) continue;
@@ -106,23 +141,26 @@ static int draw_part(uint32_t *out, const uint8_t *behind, int W, int H, int cx,
         uint8_t lo = cyc_render_chr((uint16_t)(pattern + row)), hi = cyc_render_chr((uint16_t)(pattern + row + 8));
         for (int c = 0; c < 8; c++) {
             int px = cx + c;
-            if (px < 0 || px >= W) continue;
             if (!(mask & 0x04) && px - native_x0 >= 0 && px - native_x0 < 8) continue;
             int bit = (p->attr & 0x40) ? c : 7 - c;
             int v = (p->flags & MM2_PART_CHARACTER) ? mm2_proto_tile_pixel(p->character_key,row,bit) :
                 ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1);
             if (!v) continue;
+            uint32_t color=mm2_coop_enabled() ? mm2_coop_color((p->flags & 32) != 0,p->attr & 3,v,p->flags) :
+                (p->flags & MM2_PART_CHARACTER_EFFECT) ? mm2_proto_effect_color(p->attr & 3, v) :
+                (p->flags & MM2_PART_CHARACTER) ? mm2_proto_color(p->attr & 3, v) :
+                cyc_render_color(16 + (p->attr & 3) * 4 + v);
+            pixels[r*8+c]=color;
+            if (px < 0 || px >= W) continue;
             size_t at = (size_t)py * (size_t)W + (size_t)px;
             if (s_claim[at]) continue;
             s_claim[at] = 1;
             if ((p->attr & 0x20) && behind && behind[at]) continue;
-            out[at] = mm2_coop_enabled() ? mm2_coop_color((p->flags & 32) != 0,p->attr & 3,v,p->flags) :
-                (p->flags & MM2_PART_CHARACTER_EFFECT) ? mm2_proto_effect_color(p->attr & 3, v) :
-                (p->flags & MM2_PART_CHARACTER) ? mm2_proto_color(p->attr & 3, v) :
-                cyc_render_color(16 + (p->attr & 3) * 4 + v);
+            out[at] = color;
             drawn++;
         }
     }
+    if(s_interpolation_view>=0)mm2_interpolation_part(s_interpolation_view,p,cx,pixels);
     return drawn;
 }
 
@@ -185,7 +223,7 @@ static void stock_audit(const Mm2Frame *f, const uint32_t *composed, const uint3
  * the native picture: the compositor declines. */
 static int render_stock(uint32_t *out, int W, int H, const uint32_t *native) {
     const Mm2Frame *f = &g_mm2_frame;
-    if ((!g_mm2_flicker_free && !(mm2_proto_composing() || mm2_coop_enabled())) || !f->valid || f->stage_on != MM2_SCENE_STAGE || W != 256 || H != 240) {
+    if ((!g_mm2_flicker_free && !(mm2_proto_composing() || mm2_coop_enabled() || cyc_interpolation_enabled())) || !f->valid || f->stage_on != MM2_SCENE_STAGE || W != 256 || H != 240) {
         s_stock.declined++;
         return 0;
     }
@@ -194,6 +232,7 @@ static int render_stock(uint32_t *out, int W, int H, const uint32_t *native) {
         s_stock.declined++;return 0;
     }
     const uint8_t *behind = cyc_frame_bg_opaque();
+    s_interpolation_view=mm2_interpolation_background(0,0,W,f->cam,0,out,behind,NULL);
     claim_reset(W, H);
     for (int i = 0; i < f->count; i++) {       /* the first part is on top */
         const Mm2Part *p = &f->parts[i];
@@ -202,7 +241,9 @@ static int render_stock(uint32_t *out, int W, int H, const uint32_t *native) {
         draw_part(out, behind, W, H, p->rel, 0, p);
     }
     s_stock.composed++;
+    cyc_interpolation_overlay_begin(s_interpolation_view,out);
     mm2_coop_hud(out,W,H,-1);
+    cyc_interpolation_overlay_end(s_interpolation_view,out);
     if (s_audit) stock_audit(f, out, native, behind);
     return 1;
 }
@@ -419,6 +460,7 @@ static int render_frame(uint32_t *out, int W, int H, int native_x0, const uint32
         }
     }
 
+    s_interpolation_view=mm2_interpolation_background(0,0,W,vl,0,out,s_opaque,NULL);
     int drawn = 0;
     claim_reset(W, H);
     /* sprites: priority order, the first on top */
@@ -429,7 +471,7 @@ static int render_frame(uint32_t *out, int W, int H, int native_x0, const uint32
         int cx;
         if (p->flags & MM2_PART_HUD) cx = g_mm2_hud_edges ? hud_left + p->rel : nx0 + p->rel;
         else cx = nx0 + p->rel;
-        if (cx <= -8 || cx >= W) continue;
+        if (cx <= -8-CYC_INTERPOLATION_MARGIN || cx >= W+CYC_INTERPOLATION_MARGIN) continue;
         drawn += draw_part(out, s_opaque, W, H, cx, nx0, p) != 0;
     }
     /* previews of what the original window has not created yet (4:3 spawns): drawn after the real sprites (they take only the pixels those left), and never
@@ -445,13 +487,19 @@ static int render_frame(uint32_t *out, int W, int H, int native_x0, const uint32
         }
     }
     s_c.sprite_parts = drawn;
+    cyc_interpolation_overlay_begin(s_interpolation_view,out);
     mm2_coop_hud(out,W,H,-1);
+    cyc_interpolation_overlay_end(s_interpolation_view,out);
     s_c.wide++;
     return 1;
 }
 
 /* ---- configuration ---- */
 static int render(uint32_t *out,int W,int H,int native_x0,const uint32_t *native,void *user) {
+    s_interpolation_view=-1;
+    cyc_interpolation_scene((uint64_t)g_mm2_frame.stage | ((uint64_t)g_mm2_frame.comp_left<<8) |
+        ((uint64_t)g_mm2_frame.comp_right<<16) | ((uint64_t)mm2_coop_view_mode()<<24) |
+        ((uint64_t)mm2_world_generation()<<32));
     int handled=render_frame(out,W,H,native_x0,native,user);
     if(mm2_coop_enabled() || !mm2_proto_enabled() || !g_mm2_frame.valid ||
        g_mm2_frame.stage_on!=MM2_SCENE_MENU || mm2_scene_get()!=MM2_SCENE_MENU ||
@@ -469,7 +517,7 @@ static int render(uint32_t *out,int W,int H,int native_x0,const uint32_t *native
 
 /* The compositor, the background capture and the sprite list are on for either feature: the widescreen (any
  * width) or No sprite flicker (the stock width included).  With neither the machine's own picture is presented. */
-int mm2_ws_composing(void) { return g_mm2_enabled || g_mm2_flicker_free || (mm2_proto_composing() || mm2_coop_enabled()); }
+int mm2_ws_composing(void) { return g_mm2_enabled || g_mm2_flicker_free || cyc_interpolation_enabled() || (mm2_proto_composing() || mm2_coop_enabled()); }
 
 static void apply(void) {
     if (!s_ready) return;
@@ -579,6 +627,7 @@ static void x_power_on(void *ctx) {
 
 static void x_frame_begin(void *ctx) {
     (void)ctx;
+    if(mm2_ws_composing()!=cyc_render_stock_compositing())apply();
     mm2_game_frame_begin(mm2_net_sealed()?mm2_coop_simulation_width():(g_mm2_enabled ? cyc_video_width() : 256));
 }
 

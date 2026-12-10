@@ -1,6 +1,9 @@
 #pragma once
 #include <stdint.h>
 int mm2_coop_enabled(void);
+int mm2_coop_learner(void);
+int mm2_coop_learner_health(void);
+void mm2_coop_set_learner(int enabled, int show_health);
 int mm2_coop_seat(void);
 int mm2_coop_world_stage(void);
 int mm2_coop_scene_active(void);

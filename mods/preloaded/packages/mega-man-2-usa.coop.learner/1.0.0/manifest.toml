@@ -1,0 +1,32 @@
+format_version = 1
+id = "mega-man-2-usa.coop.learner"
+version = "1.0.0"
+name = "Player 2 Learner Mode"
+author = "NESRecomp"
+description = "A forgiving partner mode: player two keeps playing without losing health or lives and returns beside player one after a fall."
+license = "MIT"
+resolver = "declarative"
+save_compatibility = "requires-same-mods"
+
+[[target]]
+game_id = "mega-man-2-usa"
+rom_crc32 = "0fcfc04d"
+
+[[feature]]
+id = "learner"
+name = "Player 2 Learner Mode"
+description = "Player two cannot lose health. Fatal hazards and being left behind bring them safely back beside player one without stopping play. Player one leads the camera, doors and pause menu; player one's death restarts the team."
+group = "Gameplay"
+default_enabled = false
+requires = ["mega-man-2-usa.coop/coop"]
+
+[[plugin]]
+feature = "learner"
+id = "mega-man-2-usa.coop.learner"
+
+[[option]]
+feature = "learner"
+id = "health"
+label = "Show player two's health bar"
+type = "boolean"
+default = false

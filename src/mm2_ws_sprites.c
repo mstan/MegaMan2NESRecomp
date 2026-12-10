@@ -38,6 +38,24 @@ typedef struct {
     int     z00_restore;
 } PageState;
 static PageState s_b;
+static struct {unsigned frame,generation;int kind,x,y;} s_sources[2][256];
+static unsigned s_source_frame;
+static void source_part(Mm2Part *p,int object) {
+    int physical=object<32?object:(RAM(RAM_zsprites_pointer)&31);
+    int owner=physical<16?mm2_coop_seat():0;
+    if(object<0 || object>=256){p->source=0;p->root_x=p->root_y=0;return;}
+    int x=(RAM(RAM_aobject_screen+physical)<<8)|RAM(RAM_aobject_xcoord+physical);
+    int y=RAM(RAM_aobject_ycoord+physical),kind=RAM(RAM_aobject_pointer+physical);
+    if(s_sources[owner][object].frame!=s_source_frame) {
+        if(!s_sources[owner][object].frame || s_source_frame-s_sources[owner][object].frame>4 ||
+           s_sources[owner][object].kind!=kind || abs(x-s_sources[owner][object].x)>64 || abs(y-s_sources[owner][object].y)>64)
+            s_sources[owner][object].generation++;
+        s_sources[owner][object].frame=s_source_frame;s_sources[owner][object].kind=kind;
+        s_sources[owner][object].x=x;s_sources[owner][object].y=y;
+    }
+    p->source=((uint64_t)s_sources[owner][object].generation<<32)|(unsigned)(1+object+owner*256);
+    p->root_x=x;p->root_y=(int16_t)y;
+}
 
 static int s_enabled;
 /* The page being built (not part of the saved record: a state loaded between two parts of a page just keeps
@@ -77,6 +95,7 @@ void mm2_sprites_reset(void) {
 }
 
 static void page_reset(void) {
+    s_source_frame++;
     s_b.count = 0;
     s_b.hud_count = 0;
     for (int i = 0; i < 64; i++) s_b.owner[i] = -1;
@@ -181,6 +200,7 @@ static int part_hook(uint16_t addr) {
     }
     Mm2Part *p = &s_b.parts[s_b.count];
     p->character_key=0;
+    source_part(p,RAM(RAM_zsprites_pointer)&31);
     int rel = s_b.object_rel + offset;
     p->rel = (int16_t)rel;
     p->tile = RAM(RAM_OAM + 1 + slot_off);
@@ -254,6 +274,7 @@ int mm2_sprites_add_native(int rel, int y, int tile, int attr, int oam_slot, int
     p->character_key=0;
     p->rel = (int16_t)rel;
     int obj = s_add_obj >= 0 ? s_add_obj : RAM(RAM_zsprites_pointer) & 0x1F;
+    source_part(p,obj);
     p->y = (uint8_t)clipped_press_y(obj,y);
     p->tile = (uint8_t)tile;
     p->attr = (uint8_t)attr;
@@ -345,6 +366,7 @@ static void add_extra_part(int rel, int y, int tile, int attr, int slot, int fla
     p->character_key=0;
     p->rel = (int16_t)rel;
     p->y = (uint8_t)y;
+    source_part(p,slot);
     p->tile = (uint8_t)tile;
     p->attr = (uint8_t)attr;
     p->key = 0;
@@ -579,6 +601,7 @@ static int oam_dma_hook(uint16_t addr) {
         if (s_hud_extra && hud[s]) continue;      /* the host drew the whole bars (flicker-free): not the cut ones */
         Mm2Part *p = &f->parts[n++];
         p->character_key=0;
+        p->source=0;p->root_x=p->root_y=0;
         p->y = o[0];
         p->tile = o[1];
         p->attr = o[2];
@@ -662,6 +685,13 @@ static int save_frame(uint8_t *data, int cap) {
     g_mm2_frame.z00 = s_b.z00;
     r.frame = g_mm2_frame;
     r.page = s_b;
+    /* Presentation history is host-local and must not enter a peer digest or
+     * become dependent on interpolation being enabled during a replay. */
+    for(int i=0;i<MM2_MAX_PARTS;i++) {
+        r.frame.parts[i].source=r.page.parts[i].source=0;
+        r.frame.parts[i].root_x=r.page.parts[i].root_x=0;
+        r.frame.parts[i].root_y=r.page.parts[i].root_y=0;
+    }
     r.sprites_calls = s_sprites_calls;
     r.magic = FRAME_RECORD_MAGIC;
     memcpy(data, &r, sizeof r);

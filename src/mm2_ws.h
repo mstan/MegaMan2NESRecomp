@@ -129,6 +129,11 @@ void mm2_sprites_set_part_tile(int part, int tile);   /* retile a part added thi
 void mm2_sprites_set_object(int slot);
 enum { MM2_MAX_PARTS = 256 };
 typedef struct {
+    /* Host presentation identity; stripped from every serialized frame/page.
+     * Position interpolation follows the actor root, not changing tile slots. */
+    uint64_t source;
+    int32_t root_x;
+    int16_t root_y;
     int16_t  rel;     /* canvas-relative X of the part: world X - camera X (the native picture's own columns) */
     uint8_t  y, tile, attr;
     uint8_t  key;     /* OAM slot it took or would take: the draw priority (lower on top) */
@@ -164,6 +169,9 @@ typedef struct {
     Mm2Part  parts[MM2_MAX_PARTS];
 } Mm2Frame;
 extern Mm2Frame g_mm2_frame;   /* the latched frame the compositor draws */
+int mm2_interpolation_background(int view,int canvas_x,int width,int camera,int painter,
+    const uint32_t *pixels,const uint8_t *opaque,const uint32_t *palette);
+void mm2_interpolation_part(int view,const Mm2Part *part,int x,const uint32_t pixels[64]);
 void mm2_sprites_configure(int enabled);   /* the sprite list: on for the widescreen or No sprite flicker */
 int  mm2_sprites_page_cut(void);           /* the latest page stopped at the 64th OAM slot (the game's own cut) */
 void mm2_sprites_reset(void);

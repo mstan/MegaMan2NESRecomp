@@ -140,6 +140,7 @@ void mm2_preview_update(void) {
             int y = cyc_mod_peek(0x0200 + q * 4);
             if (y >= 0xEF) continue;
             Mm2Part *p = &pv->parts[pv->count++];
+            p->source=0;p->root_x=p->root_y=0;
             p->y = (uint8_t)y;
             p->tile = cyc_mod_peek(0x0201 + q * 4);
             p->attr = cyc_mod_peek(0x0202 + q * 4);

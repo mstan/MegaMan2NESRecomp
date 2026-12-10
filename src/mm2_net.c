@@ -38,7 +38,7 @@ void mm2_net_note_option(const char *name) {
 #endif
 typedef struct {
     int coop,independent,roster,proto,shield,damage,recoil,shots;
-    int slide,charge,weapons,wide,spawns,flicker,hud,lines,wait_both,separate_etanks;
+    int slide,charge,weapons,wide,spawns,flicker,hud,lines,wait_both,separate_etanks,learner;
 } Settings;
 static Settings s_offer,s_offline;
 static int s_saved;
@@ -51,7 +51,7 @@ static int option_is(const char *p,const char *f,const char *key,const char *wan
 static Settings current(void) {
     uint8_t proto[5];mm2_proto_settings(proto);
     Settings c={mm2_coop_enabled(),mm2_coop_independent(),mm2_coop_roster(),proto[0],proto[1],proto[2],proto[3],proto[4],
-        g_bp.slide,g_bp.charge,mm2_weapons_enabled(),g_mm2_enabled,g_mm2_spawns,g_mm2_flicker_free,g_mm2_hud_edges,(int)mm2_slowdown_lines(),mm2_coop_wait_both(),mm2_coop_separate_etanks()};
+        g_bp.slide,g_bp.charge,mm2_weapons_enabled(),g_mm2_enabled,g_mm2_spawns,g_mm2_flicker_free,g_mm2_hud_edges,(int)mm2_slowdown_lines(),mm2_coop_wait_both(),mm2_coop_separate_etanks(),mm2_coop_learner()};
     return c;
 }
 static Settings offer(void) {
@@ -66,6 +66,8 @@ static Settings offer(void) {
         c.roster=option_is(COOP,"coop","player-one","protoman","megaman");
         c.wait_both=option_is(COOP,"coop","wait-both","true","false");
         c.separate_etanks=option_is(COOP,"coop","separate-etanks","true","true");
+        c.learner=selected("mega-man-2-usa.coop.learner","learner");
+        if(c.learner)c.wait_both=0;
     }
     if(!(s_cli&4)){c.slide=selected("mega-man-2-usa.backport.mm4","slide");c.charge=selected("mega-man-2-usa.backport.mm4","charge");}
     if(!(s_cli&8))c.weapons=selected("mega-man-2-usa.enhancement.weapons","weapons");
@@ -92,8 +94,8 @@ static int sources(Settings c) {
     return 1;
 }
 static int describe(Settings c,char *out,int cap) {
-    return snprintf(out,cap,"3:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d",c.coop,c.independent,c.roster,c.proto,c.shield,c.damage,c.recoil,c.shots,
-        c.slide,c.charge,c.weapons,c.wide,c.spawns,c.flicker,c.hud,c.lines,c.wait_both,c.separate_etanks);
+    return snprintf(out,cap,"4:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d",c.coop,c.independent,c.roster,c.proto,c.shield,c.damage,c.recoil,c.shots,
+        c.slide,c.charge,c.weapons,c.wide,c.spawns,c.flicker,c.hud,c.lines,c.wait_both,c.separate_etanks,c.learner);
 }
 static int settings_get(char *out,int cap){return describe(current(),out,cap);}
 static int settings_offer(char *out,int cap){s_offer=offer();return describe(s_offer,out,cap);}
@@ -113,14 +115,15 @@ static void apply(Settings c) {
     if(c.independent&&!view)view=nes_netplay_local_slot()==1?3:2;
     if(!c.independent)view=0;
     mm2_coop_configure(c.coop,c.independent,c.roster,view,c.wait_both,c.separate_etanks);
+    mm2_coop_set_learner(c.learner,mm2_coop_learner_health());
     s_applying=0;
 }
 static int settings_apply(const char *value) {
     Settings c;int version=0,n=0;
     if(s_cli&64){fprintf(stderr,"[netplay] scheduled QA mutations require local play\n");return 0;}
-    if(sscanf(value,"%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d%n",&version,&c.coop,&c.independent,&c.roster,&c.proto,&c.shield,&c.damage,&c.recoil,&c.shots,
-        &c.slide,&c.charge,&c.weapons,&c.wide,&c.spawns,&c.flicker,&c.hud,&c.lines,&c.wait_both,&c.separate_etanks,&n)!=19||value[n]||version!=3)return 0;
-    if(c.coop<0||c.coop>1||c.independent<0||c.independent>1||c.roster<0||c.roster>1||c.proto<0||c.proto>1||c.shield<0||c.shield>1||
+    if(sscanf(value,"%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d%n",&version,&c.coop,&c.independent,&c.roster,&c.proto,&c.shield,&c.damage,&c.recoil,&c.shots,
+        &c.slide,&c.charge,&c.weapons,&c.wide,&c.spawns,&c.flicker,&c.hud,&c.lines,&c.wait_both,&c.separate_etanks,&c.learner,&n)!=20||value[n]||version!=4)return 0;
+    if(c.learner<0||c.learner>1||(c.learner && (!c.coop || c.wait_both))||c.coop<0||c.coop>1||c.independent<0||c.independent>1||c.roster<0||c.roster>1||c.proto<0||c.proto>1||c.shield<0||c.shield>1||
        c.wait_both<0||c.wait_both>1||c.separate_etanks<0||c.separate_etanks>1||c.damage!=1+c.shield||c.recoil!=1||c.shots!=3-c.shield||c.slide<0||c.slide>1||c.charge<0||c.charge>1||c.weapons<0||c.weapons>1||
        c.wide<0||c.wide>1||(c.spawns!=MM2_SPAWN_CLASSIC&&c.spawns!=MM2_SPAWN_WIDENED)||c.flicker<0||c.flicker>1||c.hud<0||c.hud>1||c.lines<0||c.lines>262||
        (c.coop&&!c.proto)||(c.independent&&c.coop&&s_width!=256)||!sources(c))return 0;
