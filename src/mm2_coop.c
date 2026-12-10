@@ -1224,7 +1224,6 @@ int mm2_coop_dispatch(void) {
 static void input(void *ctx,uint8_t b[2]) {
     (void)ctx;
     for(int i=0;i<2;i++)C.players[i].held=reverse(nes_input_seat(i+1));
-    if(mm2_coop_learner())C.players[1].held&=(uint8_t)~BTN_START;
     if(s_on) {
         if(C.scene_active || mm2_coop_menu_active()) {
             reset_select();

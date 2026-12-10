@@ -117,8 +117,9 @@ teleports use completed pictures instead of stretching motion across them.
 
 Learner Mode always applies to player two, whether they are Mega Man or Proto
 Man. Their health meter is hidden unless **Show player two's health bar** is
-enabled; weapon energy remains visible. P1 leads the shared camera, doors and
-pause menu. A learner's rescue never spends a life or stops P1; P1's death
+enabled; weapon energy remains visible. Both players can open their own weapon
+menu. P1 leads the shared camera and doors. A learner's rescue never spends a
+life or stops P1; P1's death
 restarts the team normally. A rescue waits for safe ground beside P1. In a
 shared view, being offscreen for about two seconds also requests a rescue.
 

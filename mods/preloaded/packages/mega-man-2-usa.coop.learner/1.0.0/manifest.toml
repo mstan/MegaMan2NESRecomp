@@ -15,7 +15,7 @@ rom_crc32 = "0fcfc04d"
 [[feature]]
 id = "learner"
 name = "Player 2 Learner Mode"
-description = "Player two cannot lose health. Fatal hazards and being left behind bring them safely back beside player one without stopping play. Player one leads the camera, doors and pause menu; player one's death restarts the team."
+description = "Player two cannot lose health. Fatal hazards and being left behind bring them safely back beside player one without stopping play. Both players can open their own weapon menu. Player one leads the camera and doors; player one's death restarts the team."
 group = "Gameplay"
 default_enabled = false
 requires = ["mega-man-2-usa.coop/coop"]

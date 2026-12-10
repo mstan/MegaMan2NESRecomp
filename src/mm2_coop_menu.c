@@ -175,7 +175,6 @@ static void input(void *ctx,uint8_t buttons[2]) {
     if(!mm2_coop_enabled())return;
     for(int seat=0;seat<2;seat++) {
         uint8_t held=reverse(nes_input_seat(seat+1));
-        if(mm2_coop_learner() && seat==1)held&=(uint8_t)~BTN_START;
         if(!M.active && !M.pending && (held&~M.held[seat]&BTN_START) && mm2_coop_menu_ready(seat))
             M.pending=(uint8_t)(seat+1);
         M.held[seat]=held;
