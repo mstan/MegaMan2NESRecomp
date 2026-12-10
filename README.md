@@ -98,7 +98,7 @@ original framing; the pause menu stays wide.
 |---|---|:---:|
 | **Co-op** | Two players at once as Mega Man and Proto Man, locally or online. | Off |
 | **Player 2 Learner Mode** | P2 keeps hurt reactions without losing health, and returns safely beside P1 after fatal hazards or being left behind. Automatically enables Co-op. | Off |
-| **High Refresh Rate** | Interpolates camera and object motion at your display rate or a custom 60–360 FPS target. | Off |
+| **High Refresh Rate** | Interpolates camera and object motion at your display rate or a custom 60–360 FPS target. | On (Match display) |
 | **Proto Man** | Play as Proto Man, and switch characters with Select. | Off |
 | **Slide** | Mega Man 4's slide. Needs your Mega Man 4 ROM. | Off |
 | **Charge shot** | Mega Man 4's charged Mega Buster. Needs your Mega Man 4 ROM. | Off |
