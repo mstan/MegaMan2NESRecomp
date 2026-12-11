@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(MegaMan2Recomp C CXX)
-set(NESRECOMP_GAME_VERSION "1.0.1" CACHE STRING "Game release version")
+set(NESRECOMP_GAME_VERSION "1.0.2" CACHE STRING "Game release version")
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
