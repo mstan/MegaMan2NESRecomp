@@ -6,6 +6,7 @@
 #include "mod_runtime.h"
 
 #include <stdbool.h>
+#include <stddef.h>
 
 void mm2_ws_set_mod_enabled(int enabled);
 void mm2_ws_configure(const char *aspect, const char *spawns, const char *hud);

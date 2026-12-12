@@ -137,6 +137,8 @@ you enable them.
 
 No ROMs are included. Use an unmodified Mega Man 2 (USA) ROM.
 
+On macOS, build the app from source; see *Building from source* below.
+
 **Handy controls:** Alt+Enter toggles fullscreen. Press Escape, or both stick
 clicks on a controller, for the system menu.
 
@@ -177,6 +179,30 @@ build\MegaMan2Recomp.exe "Mega Man 2 (USA).nes"
 ```
 
 `tools/make_release.ps1` builds the ROM-free Windows package.
+
+#### macOS
+
+Install the prerequisites with [Homebrew](https://brew.sh), then build the
+same way:
+
+```sh
+brew install cmake ninja pkgconf python sdl2 freetype harfbuzz dylibbundler
+git submodule update --init --recursive
+cmake -S . -B build -G Ninja -DNESRECOMP_ROM="Mega Man 2 (USA).nes"
+cmake --build build
+build/MegaMan2Recomp "Mega Man 2 (USA).nes"
+```
+
+`tools/build-macos.sh --rom "Mega Man 2 (USA).nes"` builds the release
+profile and writes a ROM-free `MegaMan2.app` and `.dmg`
+for your Mac's architecture to `release-macos/` (`--no-dmg` skips the disk
+image). The app bundles its libraries, so it runs on Macs without Homebrew.
+
+Copy `MegaMan2.app` out of the disk image before playing: settings and save
+states are kept inside the app, so it needs a writable location. A ROM placed
+beside the `.app` is selected in the launcher automatically. The app is
+ad-hoc signed, not notarized: on another Mac, clear the download quarantine
+with `xattr -dr com.apple.quarantine MegaMan2.app`.
 
 ### Developer options
 
