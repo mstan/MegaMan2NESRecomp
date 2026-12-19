@@ -12,12 +12,12 @@
 #include <string.h>
 #include <stdio.h>
 
-static uint8_t s_meters[2][2][8*56],s_boss[8*56];
+static uint8_t s_meters[MM2_COOP_SEATS][2][8*56],s_boss[8*56];
 static int s_hud_valid,s_boss_on;
 int mm2_coop_view_json(char *out,int cap) {
     return snprintf(out,cap,"\"coop_view\":{\"hud_valid\":%d}",s_hud_valid);
 }
-static uint32_t s_panel[2][256*240];
+static uint32_t s_panel[MM2_COOP_SEATS][256*240];
 static uint32_t s_transition_bg[256*240];
 static uint8_t s_opaque[CYC_VIDEO_MAX_WIDTH*240];
 typedef struct {char magic[4];uint8_t valid[64],color[64][3];} RegionalPalette;
@@ -72,18 +72,18 @@ static int palette_set(const uint8_t *in,int len) {
     return 1;
 }
 typedef struct {
-    char magic[4];uint8_t meters[2][2][8*56],boss[8*56];
+    char magic[4];uint8_t meters[MM2_COOP_SEATS][2][8*56],boss[8*56];
     uint8_t valid,boss_on;
 } ViewSnapshot;
 static int view_get(uint8_t *out,int cap) {
     if(cap<sizeof(ViewSnapshot))return -1;
-    ViewSnapshot v={0};memcpy(v.magic,"CV02",4);
+    ViewSnapshot v={0};memcpy(v.magic,"CV03",4);
     memcpy(v.meters,s_meters,sizeof s_meters);memcpy(v.boss,s_boss,sizeof s_boss);
     v.valid=(uint8_t)s_hud_valid;v.boss_on=(uint8_t)s_boss_on;memcpy(out,&v,sizeof v);return sizeof v;
 }
 static int view_valid(const uint8_t *in,int len) {
     if(!len)return !mm2_coop_enabled();
-    if(!in||len!=sizeof(ViewSnapshot)||memcmp(in,"CV02",4))return 0;
+    if(!in||len!=sizeof(ViewSnapshot)||memcmp(in,"CV03",4))return 0;
     ViewSnapshot v;memcpy(&v,in,sizeof v);return v.valid<=1&&v.boss_on<=1;
 }
 static int view_set(const uint8_t *in,int len) {
@@ -121,7 +121,7 @@ void mm2_coop_hud_capture(void) {
     if(!mm2_coop_enabled() || cyc_mod_isolated())return;
     CycModRegs original;cyc_mod_regs(&original);
     s_boss_on=RAM(Z_boss_ai)!=0 && RAM(A_obj_hp+1)!=0;
-    for(int seat=0;seat<2;seat++) {
+    for(int seat=0;seat<mm2_coop_players();seat++) {
         if(!cyc_mod_isolate_begin())return;
         POKE(A_obj_hp,(uint8_t)mm2_coop_read(seat,A_obj_hp));
         int weapon=mm2_coop_read(seat,Z_weapon);POKE(Z_weapon,(uint8_t)weapon);
@@ -146,28 +146,43 @@ static void pixel(uint32_t *out,int W,int H,int x,int y,uint32_t color) {
  * or simulation state is needed, including paused/current-build pictures. */
 static uint64_t cue_letter(char c) {
     switch(c) {
+    case '1':return 0x3884210c4ULL;
+    case '2':return 0x7c444422eULL;
+    case '3':return 0x3a304111fULL;
     case 'A':return 0x4631fc62eULL;
+    case 'B':return 0x3e317c62fULL;
     case 'D':return 0x3e318c62fULL;
     case 'E':return 0x7c217843fULL;
     case 'F':return 0x4217843fULL;
     case 'G':return 0x3a31e862eULL;
     case 'I':return 0x7c842109fULL;
     case 'J':return 0x19294211cULL;
+    case 'L':return 0x7c2108421ULL;
     case 'M':return 0x4631ad771ULL;
     case 'N':return 0x4739ace71ULL;
     case 'O':return 0x3a318c62eULL;
     case 'P':return 0x4217c62fULL;
     case 'R':return 0x45257c62fULL;
+    case 'S':return 0x3a307062eULL;
     case 'T':return 0x10842109fULL;
     case 'W':return 0x4775ac631ULL;
+    case 'Y':return 0x108422a31ULL;
     default:return 0;
     }
 }
 static void capsule_cue(uint32_t *out,int W,int H,int own) {
     int waiting=mm2_coop_capsule_waiter();if(waiting<0)return;
-    int subject=own==waiting?(waiting^1):waiting;
-    const char *name=mm2_coop_character(subject)?"PROTO MAN":"MEGA MAN";
-    char label[32];snprintf(label,sizeof label,"%s%s",own==waiting?"WAIT FOR ":"JOIN ",name);
+    int missing=mm2_coop_capsule_missing();
+    int subject=own==waiting && missing>=0?missing:waiting;
+    /* Characters name the seat; a roster with a repeated character, or no
+     * character art, names the player number instead. */
+    int character=mm2_proto_available()?mm2_coop_character(subject):MM2_CHAR_MEGAMAN,repeated=0;
+    for(int seat=0;seat<mm2_coop_players();seat++)
+        if(seat!=subject && (mm2_proto_available()?mm2_coop_character(seat):MM2_CHAR_MEGAMAN)==character)repeated=1;
+    char name[24];
+    if(repeated)snprintf(name,sizeof name,"PLAYER %d",subject+1);
+    else snprintf(name,sizeof name,"%s",mm2_character_name(character));
+    char label[40];snprintf(label,sizeof label,"%s%s",own==waiting?"WAIT FOR ":"JOIN ",name);
     int len=(int)strlen(label),left=(W-len*6+1)/2,top=H-11;
     for(int y=top-2;y<top+9;y++)for(int x=left-3;x<left+len*6+1;x++)
         pixel(out,W,H,x,y,0xFF000000u);
@@ -181,17 +196,21 @@ void mm2_coop_hud(uint32_t *out,int W,int H,int own) {
     if(!mm2_coop_enabled())return;
     if(mm2_coop_menu_active()){mm2_coop_menu_draw(out,W,H,own);return;}
     if(!s_hud_valid)return;
-    for(int seat=0;seat<2;seat++) {
+    for(int seat=0;seat<mm2_coop_players();seat++) {
         if(own>=0&&seat!=own)continue;
         int top=8+(own<0?seat*76:0);
         for(int meter=0;meter<2;meter++)for(int y=0;y<56;y++)for(int x=0;x<8;x++) {
-            if(seat==1 && !meter && !mm2_coop_learner_health())continue;
+            if(!meter && !mm2_coop_show_health(seat))continue;
             int v=s_meters[seat][meter][y*8+x];
             if(v) {
                 uint32_t color=mm2_coop_color(seat,v/4,v&3,0);
-                if(!meter && mm2_coop_character(seat) && (color&0xFFFFFFu)) {
+                int character=mm2_coop_character(seat);
+                if(!meter && character && (color&0xFFFFFFu)) {
+                    /* Tint a custom character's health bar: Proto Man red,
+                     * Bass gold, so each player finds their own meter. */
+                    static const unsigned tint[MM2_CHARACTERS][3]={{0,0,0},{255,64,64},{255,176,32}};
                     unsigned r=(color>>16)&255,g=(color>>8)&255,b=color&255;
-                    color=0xFF000000u|((r*3+255)/4<<16)|((g*3+64)/4<<8)|(b*3+64)/4;
+                    color=0xFF000000u|((r*3+tint[character][0])/4<<16)|((g*3+tint[character][1])/4<<8)|(b*3+tint[character][2])/4;
                 }
                 pixel(out,W,H,8+meter*16+x,top+12+y,color);
             }
@@ -304,8 +323,11 @@ static void scene(uint32_t *out,int seat,int W) {
         if(captured)out[y*W+x]=s_transition_bg[y*256+x];
         s_opaque[y*W+x]=(uint8_t)(v!=0);
     }
-    int iv=mm2_interpolation_background(seat>=0 && mm2_coop_view_mode()==1?seat:0,
-        seat>=0 && mm2_coop_view_mode()==1?seat*256:0,W,cam,1,out,s_opaque,palette);
+    /* The engine interpolates at most two views: a three-panel split
+     * presents its exact frames instead. */
+    int split=seat>=0 && mm2_coop_view_mode()==1;
+    int iv=split && mm2_coop_players()>2?-1:mm2_interpolation_background(split?seat:0,
+        split?seat*256:0,W,cam,1,out,s_opaque,palette);
     if(!mm2_coop_menu_active())for(int i=f->count-1;i>=0;i--) {
         const Mm2Part *p=&f->parts[i];if(p->flags&MM2_PART_HUD)continue;
         int sx=p->rel+f->cam-cam;
@@ -317,7 +339,7 @@ static void scene(uint32_t *out,int seat,int W) {
             int v=(p->flags&MM2_PART_CHARACTER)?mm2_proto_tile_pixel(p->character_key,row,bit):
                 ((cyc_render_chr(a)>>bit)&1)|(((cyc_render_chr(a+8)>>bit)&1)<<1);
             if(v) {
-                uint32_t color=mm2_coop_color((p->flags&32)!=0,p->attr&3,v,p->flags);
+                uint32_t color=mm2_coop_color(p->seat,p->attr&3,v,p->flags);
                 pixels[y*8+x]=color;
                 if(px>=0 && px<W && !((p->attr&32)&&s_opaque[py*W+px]))out[py*W+px]=color;
             }
@@ -339,15 +361,15 @@ int mm2_coop_view(uint32_t *out,int W,int H) {
     int mode=mm2_coop_view_mode();
     if(!mm2_coop_enabled()||!mode||H!=240||!g_mm2_frame.valid||g_mm2_frame.stage_on!=MM2_SCENE_STAGE)return 0;
     if(mode==1) {
-        scene(s_panel[0],0,256);scene(s_panel[1],1,256);
-        int half=W/2;
+        int panels=mm2_coop_players();
+        for(int seat=0;seat<panels;seat++)scene(s_panel[seat],seat,256);
         for(int y=0;y<H;y++)for(int x=0;x<W;x++) {
-            int seat=x>=half,local=x-(seat?half:0),span=seat?W-half:half;
-            out[y*W+x]=s_panel[seat][y*256+local*256/span];
+            int seat=x*panels/W,start=seat*W/panels,span=(seat+1)*W/panels-start;
+            out[y*W+x]=s_panel[seat][y*256+(x-start)*256/span];
         }
-        for(int y=0;y<H;y++)out[y*W+half]=0xFF000000;
+        for(int seat=1;seat<panels;seat++)for(int y=0;y<H;y++)out[y*W+seat*W/panels]=0xFF000000;
     } else {
-        int seat=mode==3;scene(s_panel[seat],seat,256);
+        int seat=mode==4?2:mode==3;scene(s_panel[seat],seat,256);
         for(int y=0;y<H;y++)for(int x=0;x<W;x++)out[y*W+x]=s_panel[seat][y*256+x*256/W];
     }
     return 1;

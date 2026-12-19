@@ -147,6 +147,7 @@ void mm2_preview_update(void) {
             p->rel = (int16_t)(pos + (cyc_mod_peek(0x0203 + q * 4) - 0x80) - cam);
             p->key = (uint8_t)(i & 63);
             p->flags = 0;
+            p->seat = 0;
         }
     }
     cyc_mod_isolate_end();

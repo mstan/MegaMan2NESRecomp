@@ -99,7 +99,7 @@ typedef struct {
     uint8_t dust_on, dust_age, dust_flip, dust_scr, dust_x, dust_y;
     uint8_t hurt, hurt_age;           /* frames of Mega Man 4's crouched hurt left / elapsed */
 } Slide;
-static Slide s_players[2];
+static Slide s_players[MM2_COOP_SEATS];
 #define S (s_players[mm2_coop_seat()])
 void mm2_slide_select_context(void) { overrides(S.active != 0); }
 static int s_on;
@@ -332,7 +332,8 @@ static int slide_pre(void) {
     } else if (S.hurt) {
         return hurt_hold();
     } else if (RAM(Z_status) == 2) {                       /* hit during the last frame */
-        if (mm2_proto_enabled()) { end_slide(ST_END_OTHER, 0); return 0; }
+        /* Custom bodies have no MM4 hurt-in-slide pose: leave the slide. */
+        if (mm2_proto_character()) { end_slide(ST_END_OTHER, 0); return 0; }
         S.hurt = HURT_FRAMES;
         S.hurt_age = 0;
         s_stat[ST_HURT]++;
@@ -527,7 +528,7 @@ void mm2_slide_reset(void) {
     overrides(0);
 }
 void mm2_slide_reset_seat(int seat) {
-    if(seat>=0 && seat<2)memset(&s_players[seat],0,sizeof s_players[seat]);
+    if(seat>=0 && seat<MM2_COOP_SEATS)memset(&s_players[seat],0,sizeof s_players[seat]);
     mm2_slide_select_context();
 }
 

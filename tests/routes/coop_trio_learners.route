@@ -1,0 +1,6 @@
+# Learner Mode for players two and three. Both fall below the screen and come
+# back beside player one without a death (P2 right, P3 left); player one's
+# lethal hit at 1700 still restarts the team.
+# Run --coop on --coop-players 3 --protoman on --coop-learner both
+#     --coop-test-poke 1600:3:04A0:F0 --coop-test-poke 1610:2:04A0:F0
+INCLUDE coop_trio_survivor.route

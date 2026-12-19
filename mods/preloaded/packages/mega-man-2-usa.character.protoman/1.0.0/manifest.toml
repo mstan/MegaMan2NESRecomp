@@ -1,9 +1,9 @@
 format_version = 1
 id = "mega-man-2-usa.character.protoman"
 version = "1.0.0"
-name = "Proto Man"
+name = "Proto Man and Bass"
 author = "mstan"
-description = "Play as Proto Man with Mega Man's normal abilities and stats by default. Optional Proto Man mode combines double incoming damage, a jumping projectile shield and two uncharged shots. Select swaps characters in solo play; in co-op, hold Select to leave and press again to return safely. Included sprite sheet ripped/edited by Mister Man (The Spriters Resource); original graphics by Capcom. Separate slide and charged-buster switches apply to both characters and require a Mega Man 4 ROM."
+description = "Play as Proto Man or Bass with Mega Man's normal abilities and stats by default. Bass always plays exactly like Mega Man. Optional Proto Man mode combines double incoming damage, a jumping projectile shield and two uncharged shots for Proto Man. Select cycles Mega Man, Proto Man and Bass in solo play; in co-op, hold Select to leave and press again to return safely. Proto Man sheet ripped/edited by Mister Man; Bass sprites from Mega Man 10 ripped by Random Talking Bush (both The Spriters Resource); original graphics by Capcom. Separate slide and charged-buster switches apply to both characters and require a Mega Man 4 ROM."
 license = "MIT (code); third-party artwork credited in assets/CREDITS.txt"
 resolver = "declarative"
 save_compatibility = "requires-same-mods"
@@ -15,7 +15,7 @@ rom_crc32 = "0fcfc04d"
 [[feature]]
 id = "protoman"
 name = "Proto Man"
-description = "A Proto Man reskin by default, with an optional combined character mode. MM2 weapons, items and progression remain available."
+description = "Proto Man and Bass reskins by default, with an optional combined Proto Man mode. MM2 weapons, items and progression remain available."
 group = "Gameplay"
 default_enabled = false
 experimental = true
@@ -28,7 +28,7 @@ id = "mega-man-2-usa.character.protoman"
 feature = "protoman"
 id = "start"
 label = "Starting character"
-description = "Choose who begins solo play. Select still teleports between both characters. Co-op chooses its roster separately."
+description = "Choose who begins solo play. Select teleports to the next character. Co-op chooses its roster separately."
 type = "choice"
 default = "protoman"
 [[option.choice]]
@@ -37,6 +37,9 @@ label = "Mega Man"
 [[option.choice]]
 value = "protoman"
 label = "Proto Man"
+[[option.choice]]
+value = "bass"
+label = "Bass"
 
 [[option]]
 feature = "protoman"

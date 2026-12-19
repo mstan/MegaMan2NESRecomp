@@ -6,7 +6,9 @@ Proto Man's starting-character selection applies only to solo play. Existing
 Two players settings migrate to the new entry. The credited
 character artwork is bundled; no sprite-sheet or MM4 prompt is needed for
 Proto Man or co-op. The separate slide and charge mods require each player's
-own Mega Man 4 ROM when enabled. Player one may be Mega Man or Proto Man.
+own Mega Man 4 ROM when enabled. Each player picks Mega Man, Proto Man or
+Bass, and **Players** chooses two or three players for local play. Online play
+is always two players with the Player one and Player two characters.
 The feature remains off by default.
 
 Either player triggers room transitions by default. **Both players must reach

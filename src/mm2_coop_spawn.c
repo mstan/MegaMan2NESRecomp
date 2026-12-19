@@ -14,7 +14,7 @@ typedef struct {
     unsigned short full_caller;
     unsigned char full_type;
     unsigned char rect_count;
-    Mm2SimRect rect[2];
+    Mm2SimRect rect[MM2_COOP_SEATS];
     unsigned long long created, retired, deferred, failed;
 } Spawn;
 static Spawn S;
@@ -22,9 +22,10 @@ static Spawn S;
 static int position(int slot) {
     return (RAM(RAM_aobject_screen+slot)<<8)|RAM(RAM_aobject_xcoord+slot);
 }
-static int compute_rects(Mm2SimRect out[2]) {
+static int compute_rects(Mm2SimRect out[MM2_COOP_SEATS]) {
     if(!mm2_coop_enabled())return 0;
-    if(!mm2_coop_view_present(0)&&!mm2_coop_view_present(1))return 0;
+    int any=0;for(int seat=0;seat<mm2_coop_players();seat++)any|=mm2_coop_view_present(seat);
+    if(!any)return 0;
     int left=RAM(RAM_zstart_scrolling_mapset)*256;
     int right=(RAM(RAM_zend_scrolling_mapset)+1)*256;
     if(right<=left)return 0;
@@ -36,7 +37,7 @@ static int compute_rects(Mm2SimRect out[2]) {
         out[0].right=x+width-1<right?x+width-1:right-1;
         return out[0].right>=out[0].left?1:0;
     }
-    for(int seat=0;seat<2;seat++) {
+    for(int seat=0;seat<mm2_coop_players();seat++) {
         if(!mm2_coop_view_present(seat))continue;
         int x=mm2_coop_render_x(seat,cam,RAM(RAM_zscroll_direction))-128;
         if(x<left)x=left;if(x>right-256)x=right-256;
@@ -44,7 +45,7 @@ static int compute_rects(Mm2SimRect out[2]) {
     }
     return n;
 }
-int mm2_coop_sim_rects(Mm2SimRect out[2]) {
+int mm2_coop_sim_rects(Mm2SimRect out[MM2_COOP_SEATS]) {
     if(!mm2_coop_enabled())return 0;
     if(!S.valid)return compute_rects(out);
     memcpy(out,S.rect,sizeof S.rect);return S.rect_count;
@@ -54,10 +55,10 @@ static int contains(const Mm2SimRect *r,int n,int x) {
     return 0;
 }
 int mm2_coop_sim_contains(int x) {
-    Mm2SimRect r[2];int n=mm2_coop_sim_rects(r);return contains(r,n,x);
+    Mm2SimRect r[MM2_COOP_SEATS];int n=mm2_coop_sim_rects(r);return contains(r,n,x);
 }
 int mm2_coop_sim_camera(int x,int fallback) {
-    Mm2SimRect r[2];int n=mm2_coop_sim_rects(r),best=0x7fffffff,result=fallback;
+    Mm2SimRect r[MM2_COOP_SEATS];int n=mm2_coop_sim_rects(r),best=0x7fffffff,result=fallback;
     int seat=mm2_coop_seat();
     int target=mm2_coop_render_x(seat,camera16(),RAM(RAM_zscroll_direction));
     for(int i=0;i<n;i++)if(x>=r[i].left&&x<=r[i].right) {
@@ -76,10 +77,10 @@ static int entry(int kind,int idx) {
 }
 static unsigned generator_targets(int type,int idx) {
     int left,right;
-    if(type!=0x1E && type!=0x37 && type!=0x47)return 3;
-    if(!mm2_generator_bounds(mm2_coop_world_stage(),type,idx,&left,&right))return 3;
+    if(type!=0x1E && type!=0x37 && type!=0x47)return MM2_SPAWN_ALL;
+    if(!mm2_generator_bounds(mm2_coop_world_stage(),type,idx,&left,&right))return MM2_SPAWN_ALL;
     unsigned mask=0;
-    for(int seat=0;seat<2;seat++) {
+    for(int seat=0;seat<mm2_coop_players();seat++) {
         if(!mm2_coop_view_present(seat))continue;
         int x=mm2_coop_render_x(seat,camera16(),RAM(RAM_zscroll_direction))-128;
         int lo=RAM(RAM_zstart_scrolling_mapset)*256,hi=RAM(RAM_zend_scrolling_mapset)*256;
@@ -89,9 +90,9 @@ static unsigned generator_targets(int type,int idx) {
     return mask;
 }
 unsigned mm2_coop_spawn_targets(int slot) {
-    if(slot<16 || slot>=32)return 3;
+    if(slot<16 || slot>=32)return MM2_SPAWN_ALL;
     int idx=RAM(0x100+slot-16);
-    if(idx==255)return 3;
+    if(idx==255)return MM2_SPAWN_ALL;
     return generator_targets(RAM(RAM_aobject_pointer+slot),idx);
 }
 static void retire(int slot) {
@@ -139,7 +140,7 @@ int mm2_coop_spawn_find(void) {
     if(!mm2_world_ready()&&!mm2_world_init()) {S.failed++;return 1;}
     int stage=mm2_coop_world_stage();
     if(!S.valid||S.stage!=stage) {mm2_coop_spawn_reset();S.valid=1;S.stage=(unsigned char)stage;}
-    Mm2SimRect rect[2]={{0}};int n=compute_rects(rect);
+    Mm2SimRect rect[MM2_COOP_SEATS]={{0}};int n=compute_rects(rect);
     memcpy(S.rect,rect,sizeof rect);S.rect_count=(unsigned char)n;
     mm2_coop_overflow_sync();
     unsigned char alive[2][256]={{0}};
@@ -177,16 +178,16 @@ int mm2_coop_spawn_find(void) {
     return 1;
 }
 int mm2_coop_spawn_json(char *out,int cap) {
-    Mm2SimRect r[2]={{0}};int n=mm2_coop_sim_rects(r);
-    return snprintf(out,cap,"\"coop_spawn\":{\"rects\":[[%d,%d],[%d,%d]],\"count\":%d,\"created\":%llu,\"retired\":%llu,\"deferred\":%llu,\"failed\":%llu,\"full_caller\":%u,\"full_type\":%u}",
-        r[0].left,r[0].right,r[1].left,r[1].right,n,S.created,S.retired,S.deferred,S.failed,S.full_caller,S.full_type);
+    Mm2SimRect r[MM2_COOP_SEATS]={{0}};int n=mm2_coop_sim_rects(r);
+    return snprintf(out,cap,"\"coop_spawn\":{\"rects\":[[%d,%d],[%d,%d],[%d,%d]],\"count\":%d,\"created\":%llu,\"retired\":%llu,\"deferred\":%llu,\"failed\":%llu,\"full_caller\":%u,\"full_type\":%u}",
+        r[0].left,r[0].right,r[1].left,r[1].right,r[2].left,r[2].right,n,S.created,S.retired,S.deferred,S.failed,S.full_caller,S.full_type);
 }
 void mm2_coop_spawn_full(unsigned short caller,unsigned char type) {S.full_caller=caller;S.full_type=type;}
 static int save(unsigned char *out,int cap) {if(cap<sizeof S)return -1;memcpy(out,&S,sizeof S);return sizeof S;}
 static int valid(const unsigned char *in,int len) {
     if(len!=sizeof S||!in)return 0;
     Spawn state;memcpy(&state,in,sizeof state);
-    if(state.valid>1||state.rect_count>2)return 0;
+    if(state.valid>1||state.rect_count>MM2_COOP_SEATS)return 0;
     for(int i=0;i<state.rect_count;i++)if(state.rect[i].left<0 || state.rect[i].right>65535 ||
         state.rect[i].left>state.rect[i].right)return 0;
     return 1;

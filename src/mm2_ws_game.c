@@ -637,7 +637,7 @@ static int zone_remove_begin_hook(uint16_t addr) {
     if (x < 0x10) return 0;
     int mtag = RAM(0x0100 + x - 0x10), right = (RAM(RAM_ztoward) & 0x40) != 0, t = RAM(0x00);
     if (mtag == 0xFF) return 0;
-    Mm2SimRect rect[2];int nr=mm2_coop_sim_rects(rect),marker=obj16(x);
+    Mm2SimRect rect[MM2_COOP_SEATS];int nr=mm2_coop_sim_rects(rect),marker=obj16(x);
     for (int k = 0x10; k < 0x20; k++) {
         if (k == x || !(RAM(RAM_aobject_flag + k) & 0x80) || RAM(RAM_aobject_pointer + k) != t) continue;
         int tag = RAM(0x0100 + k - 0x10);

@@ -20,7 +20,7 @@ int mm2_net_locked(void){return s_sealed&&!s_applying;}
 int mm2_net_sealed(void){return s_sealed;}
 int mm2_net_simulation_width(int local){return s_sealed?s_width:local;}
 void mm2_net_note_option(const char *name) {
-    if(!strcmp(name,"--coop")||!strcmp(name,"--coop-view")||!strcmp(name,"--coop-p1")||!strcmp(name,"--coop-wait-both")||!strcmp(name,"--coop-separate-etanks"))s_cli|=1u;
+    if(!strcmp(name,"--coop")||!strcmp(name,"--coop-view")||!strcmp(name,"--coop-p1")||!strcmp(name,"--coop-p2")||!strcmp(name,"--coop-p3")||!strcmp(name,"--coop-players")||!strcmp(name,"--coop-learner")||!strcmp(name,"--coop-wait-both")||!strcmp(name,"--coop-separate-etanks"))s_cli|=1u;
     if(!strcmp(name,"--protoman")||!strcmp(name,"--proto-mode"))s_cli|=2u;
     if(!strcmp(name,"--slide")||!strcmp(name,"--charge"))s_cli|=4u;
     if(!strcmp(name,"--weapon-cycle"))s_cli|=8u;
@@ -51,7 +51,7 @@ static int option_is(const char *p,const char *f,const char *key,const char *wan
 static Settings current(void) {
     uint8_t proto[5];mm2_proto_settings(proto);
     Settings c={mm2_coop_enabled(),mm2_coop_independent(),mm2_coop_roster(),proto[0],proto[1],proto[2],proto[3],proto[4],
-        g_bp.slide,g_bp.charge,mm2_weapons_enabled(),g_mm2_enabled,g_mm2_spawns,g_mm2_flicker_free,g_mm2_hud_edges,(int)mm2_slowdown_lines(),mm2_coop_wait_both(),mm2_coop_separate_etanks(),mm2_coop_learner()};
+        g_bp.slide,g_bp.charge,mm2_weapons_enabled(),g_mm2_enabled,g_mm2_spawns,g_mm2_flicker_free,g_mm2_hud_edges,(int)mm2_slowdown_lines(),mm2_coop_wait_both(),mm2_coop_separate_etanks(),(mm2_coop_learners()&2)!=0};
     return c;
 }
 static Settings offer(void) {
@@ -63,12 +63,23 @@ static Settings offer(void) {
     if(!(s_cli&1)) {
         c.coop=selected(COOP,"coop");
         c.independent=!option_is(COOP,"coop","coop-view","shared","shared");
-        c.roster=option_is(COOP,"coop","player-one","protoman","megaman");
+        char p[3][16]={"megaman","protoman","bass"};
+        static const char *keys[3]={"player-one","player-two","player-three"};
+        int chars[3];
+        for(int i=0;i<3;i++) {
+            nes_mod_option_value(COOP,"coop",keys[i],p[i],sizeof p[i]);
+            chars[i]=mm2_character_parse(p[i]);if(chars[i]<0)chars[i]=i;
+        }
+        c.roster=mm2_coop_pack_roster(2,chars[0],chars[1],chars[2]);
         c.wait_both=option_is(COOP,"coop","wait-both","true","false");
         c.separate_etanks=option_is(COOP,"coop","separate-etanks","true","true");
-        c.learner=selected("mega-man-2-usa.coop.learner","learner");
+        /* Online play seats two players: only player two can be a learner. */
+        c.learner=selected("mega-man-2-usa.coop.learner","learner") &&
+            !option_is("mega-man-2-usa.coop.learner","learner","players","p3","p2");
         if(c.learner)c.wait_both=0;
     }
+    /* Online co-op seats exactly two players; a third local seat stays offline. */
+    c.roster%=27;
     if(!(s_cli&4)){c.slide=selected("mega-man-2-usa.backport.mm4","slide");c.charge=selected("mega-man-2-usa.backport.mm4","charge");}
     if(!(s_cli&8))c.weapons=selected("mega-man-2-usa.enhancement.weapons","weapons");
     if(!(s_cli&16)) {
@@ -94,7 +105,7 @@ static int sources(Settings c) {
     return 1;
 }
 static int describe(Settings c,char *out,int cap) {
-    return snprintf(out,cap,"4:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d",c.coop,c.independent,c.roster,c.proto,c.shield,c.damage,c.recoil,c.shots,
+    return snprintf(out,cap,"5:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d",c.coop,c.independent,c.roster,c.proto,c.shield,c.damage,c.recoil,c.shots,
         c.slide,c.charge,c.weapons,c.wide,c.spawns,c.flicker,c.hud,c.lines,c.wait_both,c.separate_etanks,c.learner);
 }
 static int settings_get(char *out,int cap){return describe(current(),out,cap);}
@@ -110,20 +121,20 @@ static void apply(Settings c) {
     int view=mm2_coop_view_mode();
     if(cyc_session_mods_enabled() && !(s_cli&1)) {
         char v[16];if(nes_mod_option_value(COOP,"coop","coop-view",v,sizeof v))
-            view=!strcmp(v,"split")?1:!strcmp(v,"p1")?2:!strcmp(v,"p2")?3:0;
+            view=!strcmp(v,"split")?1:!strcmp(v,"p1")?2:!strcmp(v,"p2")?3:!strcmp(v,"p3")?4:0;
     }
     if(c.independent&&!view)view=nes_netplay_local_slot()==1?3:2;
     if(!c.independent)view=0;
     mm2_coop_configure(c.coop,c.independent,c.roster,view,c.wait_both,c.separate_etanks);
-    mm2_coop_set_learner(c.learner,mm2_coop_learner_health());
+    mm2_coop_set_learner(c.learner?2u:0u,mm2_coop_learner_health());
     s_applying=0;
 }
 static int settings_apply(const char *value) {
     Settings c;int version=0,n=0;
     if(s_cli&64){fprintf(stderr,"[netplay] scheduled QA mutations require local play\n");return 0;}
     if(sscanf(value,"%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d:%d%n",&version,&c.coop,&c.independent,&c.roster,&c.proto,&c.shield,&c.damage,&c.recoil,&c.shots,
-        &c.slide,&c.charge,&c.weapons,&c.wide,&c.spawns,&c.flicker,&c.hud,&c.lines,&c.wait_both,&c.separate_etanks,&c.learner,&n)!=20||value[n]||version!=4)return 0;
-    if(c.learner<0||c.learner>1||(c.learner && (!c.coop || c.wait_both))||c.coop<0||c.coop>1||c.independent<0||c.independent>1||c.roster<0||c.roster>1||c.proto<0||c.proto>1||c.shield<0||c.shield>1||
+        &c.slide,&c.charge,&c.weapons,&c.wide,&c.spawns,&c.flicker,&c.hud,&c.lines,&c.wait_both,&c.separate_etanks,&c.learner,&n)!=20||value[n]||version!=5)return 0;
+    if(c.learner<0||c.learner>1||(c.learner && (!c.coop || c.wait_both))||c.coop<0||c.coop>1||c.independent<0||c.independent>1||c.roster<0||c.roster>=27||c.proto<0||c.proto>1||c.shield<0||c.shield>1||
        c.wait_both<0||c.wait_both>1||c.separate_etanks<0||c.separate_etanks>1||c.damage!=1+c.shield||c.recoil!=1||c.shots!=3-c.shield||c.slide<0||c.slide>1||c.charge<0||c.charge>1||c.weapons<0||c.weapons>1||
        c.wide<0||c.wide>1||(c.spawns!=MM2_SPAWN_CLASSIC&&c.spawns!=MM2_SPAWN_WIDENED)||c.flicker<0||c.flicker>1||c.hud<0||c.hud>1||c.lines<0||c.lines>262||
        (c.coop&&!c.proto)||(c.independent&&c.coop&&s_width!=256)||!sources(c))return 0;
@@ -131,7 +142,7 @@ static int settings_apply(const char *value) {
      * both players and picks this peer's binding row (nes_netplay_seat.h). */
     if(!c.coop||!nes_netplay_seat_point_enter(COOP,"coop",2))return 0;
     if(!s_saved){s_offline=current();s_saved=1;}
-    mm2_proto_start_as(1); /* Solo starting choice is not an online simulation input. */
+    mm2_proto_start_as(MM2_CHAR_PROTOMAN); /* Solo starting choice is not an online simulation input. */
     apply(c);s_sealed=1;
     if(cyc_extra_scanlines()!=(unsigned)c.lines)return 0;
     return 1;

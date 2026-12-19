@@ -7,3 +7,8 @@ static const unsigned char MM2_PROTO_PNG[] = {
 static const unsigned char MM2_PROTO_JUMP_PNG[] = {
 @MM2_PROTO_JUMP_PNG_BYTES@
 };
+/* Bass strip built by tools/make_bass_sheet.py from the Mega Man 10 sheet
+ * ripped by Random Talking Bush. Original graphics: Capcom. */
+static const unsigned char MM2_BASS_PNG[] = {
+@MM2_BASS_PNG_BYTES@
+};

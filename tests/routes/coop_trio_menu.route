@@ -1,0 +1,87 @@
+# Personal inventories with three players: player three opens, uses and resumes the menu.
+# Run --coop on --coop-players 3 --protoman on.
+# selection and E-tank consumption use each player's actual menu inputs.
+# Run with --coop-test-poke 1585:3:06C0:0B and
+# --coop-test-poke 1586:3:009C:0D for the partner's personal HP/ammo fixtures.
+INCLUDE boot_to_select.route
+850 HOLD 002A 01
+860 START
+861 HOLD 002A 00
+866 -
+886 UNHOLD 002A
+1510 HOLD 0430-043F 00
+1510 POKE 009A FF
+1510 POKE 009B 07
+1510 POKE 00A7 01
+1580 B
+1580 3:B
+1585 POKE 06C0 09
+1586 POKE 009C 07
+1600 3:START+B
+1602 3:B
+1620 DOWN
+1622 -
+1630 A
+1632 -
+1640 3:DOWN
+1642 3:-
+1650 3:A
+1652 3:-
+1660 SAVESTATE coop_menu_equipment
+# Neither the other player's Start nor movement resumes the common world.
+1670 START
+1672 -
+1680 RIGHT+B
+1680 3:LEFT+B
+1686 -
+1686 3:-
+# Atomic Fire -> Buster -> NEXT -> E-tank follows the retail first page.
+# Both request a tank together. For the shared-stock gate use
+# --coop-separate-etanks off. Separate-stock tests additionally seed each
+# personal $A7 through --coop-test-poke, just like the HP/ammo fixtures above.
+1700 UP
+1700 3:UP
+1702 -
+1702 3:-
+1710 UP
+1710 3:UP
+1712 -
+1712 3:-
+1715 UP
+1715 3:UP
+1717 -
+1717 3:-
+1720 A+START
+1720 3:A+START
+1722 -
+1722 3:-
+1730 SAVESTATE coop_menu_tank
+# A second request cannot duplicate the empty stock or heal the other seat.
+1740 A
+1740 3:A
+1742 -
+1742 3:-
+# Retail Start on a weapon confirms and closes; return from E to Atomic Fire.
+1750 DOWN
+1750 3:DOWN
+1751 -
+1751 3:-
+1753 DOWN
+1753 3:DOWN
+1754 -
+1754 3:-
+1756 DOWN
+1756 3:DOWN
+1757 -
+1757 3:-
+1760 3:START
+1762 3:-
+# The other seat can initiate the next pause and is its sole resume owner.
+1800 START
+1802 -
+1820 3:START
+1822 3:-
+1840 SAVESTATE coop_menu_owner
+1860 START
+1862 -
+1900 -

@@ -3,7 +3,7 @@ id = "mega-man-2-usa.coop"
 version = "1.0.0"
 name = "Co-op"
 author = "mstan"
-description = "Play together as Mega Man and Proto Man with separate health, ammo and inventory menus. Automatically enables Proto Man for character support and bundled artwork."
+description = "Play together as two or three players, each choosing Mega Man, Proto Man or Bass, with separate health, ammo and inventory menus. Bass currently plays exactly like Mega Man. Automatically enables the character package for its bundled artwork."
 license = "MIT"
 resolver = "declarative"
 save_compatibility = "requires-same-mods"
@@ -15,7 +15,7 @@ rom_crc32 = "0fcfc04d"
 [[feature]]
 id = "coop"
 name = "Co-op"
-description = "Cooperative play for two simultaneous players. Wily 5 teleporters wait for both active players to enter the same pod; the on-screen hint names the character to join. Hold Select for 1.5 seconds to leave and press again to return safely. Assign each controller or keyboard in Controls."
+description = "Cooperative play for two or three simultaneous players. Wily 5 teleporters wait for every active player to enter the same pod; the on-screen hint names the character to join. Hold Select for 1.5 seconds to leave and press again to return safely. Assign each controller or keyboard in Controls."
 group = "Gameplay"
 default_enabled = false
 requires = ["mega-man-2-usa.character.protoman/protoman"]
@@ -27,8 +27,22 @@ id = "mega-man-2-usa.coop"
 
 [[option]]
 feature = "coop"
+id = "players"
+label = "Players"
+description = "Two or three local players. Online play always seats two players."
+type = "choice"
+default = "3"
+[[option.choice]]
+value = "2"
+label = "Two players"
+[[option.choice]]
+value = "3"
+label = "Three players"
+
+[[option]]
+feature = "coop"
 id = "coop-view"
-label = "Two-player view"
+label = "Co-op view"
 type = "choice"
 default = "shared"
 [[option.choice]]
@@ -43,12 +57,15 @@ label = "Independent: player one"
 [[option.choice]]
 value = "p2"
 label = "Independent: player two"
+[[option.choice]]
+value = "p3"
+label = "Independent: player three"
 
 [[option]]
 feature = "coop"
 id = "wait-both"
-label = "Both players must reach transitions"
-description = "Shutters stay closed until both players reach them. At vertical exits, the first player waits offscreen. When disabled, either player starts these room transitions. Wily 5 teleporters always wait for both active players. A lone surviving player can always continue."
+label = "All players must reach transitions"
+description = "Shutters stay closed until every active player reaches them. At vertical exits, the first player waits offscreen. When disabled, either player starts these room transitions. Wily 5 teleporters always wait for both active players. A lone surviving player can always continue."
 type = "boolean"
 default = false
 
@@ -64,6 +81,42 @@ label = "Mega Man"
 [[option.choice]]
 value = "protoman"
 label = "Proto Man"
+[[option.choice]]
+value = "bass"
+label = "Bass"
+
+[[option]]
+feature = "coop"
+id = "player-two"
+label = "Player two character"
+type = "choice"
+default = "protoman"
+[[option.choice]]
+value = "megaman"
+label = "Mega Man"
+[[option.choice]]
+value = "protoman"
+label = "Proto Man"
+[[option.choice]]
+value = "bass"
+label = "Bass"
+
+[[option]]
+feature = "coop"
+id = "player-three"
+label = "Player three character"
+description = "Used when Players is set to three."
+type = "choice"
+default = "bass"
+[[option.choice]]
+value = "megaman"
+label = "Mega Man"
+[[option.choice]]
+value = "protoman"
+label = "Proto Man"
+[[option.choice]]
+value = "bass"
+label = "Bass"
 [[option]]
 feature = "coop"
 id = "online-input"

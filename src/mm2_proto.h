@@ -3,8 +3,11 @@
 #include <stdint.h>
 
 int mm2_proto_enabled(void);
+/* 0 Mega Man, 1 Proto Man, 2 Bass: the character this seat draws as. */
+int mm2_proto_character(void);
+int mm2_char_art_loaded(int character);
 int mm2_proto_available(void);
-void mm2_proto_start_as(int proto);
+void mm2_proto_start_as(int character);
 void mm2_proto_settings(uint8_t out[5]);
 int mm2_proto_source_hash(uint8_t out[32]);
 int mm2_proto_composing(void);
@@ -22,14 +25,16 @@ int mm2_proto_muzzle_y(int native_offset);
 int mm2_proto_json(char *out, int cap);
 uint32_t mm2_proto_color(int palette, int index);
 uint32_t mm2_proto_color_for(int palette, int index, int weapon, int charge);
-uint32_t mm2_proto_color_values(int palette,int index,int weapon,int charge,uint32_t outline,uint32_t light,uint32_t accent);
-uint32_t mm2_proto_head_color(int palette,int index,int weapon,int charge,uint32_t outline,uint32_t light,uint32_t accent);
-uint32_t mm2_proto_pickup_color(int index,int weapon,int proto,uint32_t outline,uint32_t light,uint32_t accent);
+uint32_t mm2_char_color_values(int character,int palette,int index,int weapon,int charge,uint32_t outline,uint32_t light,uint32_t accent);
+uint32_t mm2_char_head_color(int character,int palette,int index,int weapon,int charge,uint32_t outline,uint32_t light,uint32_t accent);
+uint32_t mm2_char_pickup_color(int character,int index,int weapon,uint32_t outline,uint32_t light,uint32_t accent);
+uint32_t mm2_char_effect_color(int character,int palette,int index);
 int mm2_proto_pickup_flags(int obj);
+int mm2_proto_pickup_seat(int obj);
 void mm2_proto_forget_drop(int obj);
 int mm2_proto_item_draw(void);
-void mm2_sprites_mark_pickup(int part,int flags);
-void mm2_proto_life_icon(uint32_t *out,int W,int H,int left,int top,uint32_t background);
+void mm2_sprites_mark_pickup(int part,int flags,int seat);
+void mm2_char_life_icon(int character,uint32_t *out,int W,int H,int left,int top,uint32_t background);
 int mm2_charge_counter_for(int seat);
 const struct CycHostExtras *mm2_proto_extras(void);
 void mm2_sprites_mark_character(int part,int key);

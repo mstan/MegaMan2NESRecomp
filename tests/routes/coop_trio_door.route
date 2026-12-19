@@ -1,0 +1,23 @@
+# Native Air checkpoint -> doorway -> both partners beam out/in.
+# Three players: run --coop on --coop-players 3 --protoman on with external assets.
+INCLUDE boot_to_select.route
+850 HOLD 002A 01
+850 HOLD 00B0 02
+860 START
+861 HOLD 002A 01
+866 -
+886 UNHOLD 002A
+1510 SAVESTATE coop_stage_beam
+1550 UNHOLD 00B0
+1580 RIGHT
+1580 2:RIGHT
+1580 3:RIGHT
+1659 SAVESTATE coop_before_door
+1665 SAVESTATE coop_departure_pose
+1675 SAVESTATE coop_departure_beam
+1730 SAVESTATE coop_door_scroll
+1890 2:-
+1890 3:-
+1890 SAVESTATE coop_arrival_beam
+1900 SAVESTATE coop_materialize
+1910 -

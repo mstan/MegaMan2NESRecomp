@@ -26,6 +26,10 @@ file(READ "${mm2_proto_jump_png}" MM2_PROTO_JUMP_PNG_BYTES HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1,\n" MM2_PROTO_JUMP_PNG_BYTES "${MM2_PROTO_JUMP_PNG_BYTES}")
 file(READ "${mm2_proto_png}" MM2_PROTO_PNG_BYTES HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1,\n" MM2_PROTO_PNG_BYTES "${MM2_PROTO_PNG_BYTES}")
+set(mm2_bass_png "${CMAKE_CURRENT_SOURCE_DIR}/mods/preloaded/packages/mega-man-2-usa.character.protoman/1.0.0/assets/bass.png")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${mm2_bass_png}")
+file(READ "${mm2_bass_png}" MM2_BASS_PNG_BYTES HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1,\n" MM2_BASS_PNG_BYTES "${MM2_BASS_PNG_BYTES}")
 configure_file(src/mm2_proto_sheet.h.in "${CMAKE_CURRENT_BINARY_DIR}/mm2_proto_sheet.h" @ONLY)
 execute_process(COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/rom_profile.py" "${NESRECOMP_ROM}"
     RESULT_VARIABLE profile_result OUTPUT_VARIABLE profile OUTPUT_STRIP_TRAILING_WHITESPACE)
@@ -85,7 +89,7 @@ nesrecomp_add_cycle_game(MegaMan2Recomp
     RECOMPILER "${NESRECOMP_HOST_COMPILER}"
     SEED_FILE "${NESRECOMP_CYCLE_SEEDS}"
     GAME_ID "mega-man-2-${megaman2_variant}"
-    PLAYERS 2
+    PLAYERS 3
     REGION "${megaman2_region}"
     BOXART "${CMAKE_CURRENT_SOURCE_DIR}/boxart.tga"
     WIDESCREEN WIDESCREEN_OPTIONS "${CMAKE_CURRENT_SOURCE_DIR}/mods/widescreen_options.toml"

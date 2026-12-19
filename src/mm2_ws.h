@@ -141,6 +141,8 @@ typedef struct {
     uint8_t  flags;   /* MM2_PART_* */
     uint8_t  slot;    /* the OAM slot the game wrote it to (latched with the page), 0xFF: none (hidden, or drawn by the host) */
     uint16_t character_key; /* immutable character art; independent of borrowed CHR slots */
+    uint8_t  seat;    /* co-op seat whose palette colors the part (0 outside co-op) */
+    uint8_t  spare[5]; /* explicit padding: serialized frames carry no indeterminate bytes */
 } Mm2Part;
 enum {
     MM2_PART_EMITTED = 1,  /* the game wrote it to OAM at its true position */

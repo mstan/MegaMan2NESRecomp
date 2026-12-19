@@ -6,18 +6,29 @@
 static const char PACKAGE[] = "mega-man-2-usa.coop";
 static void reset_learner(void) {mm2_coop_set_learner(0,0);}
 static void activate_learner(void) {
-    char health[16]="false";
+    char health[16]="false",players[16]="p2";
     nes_mod_option_value("mega-man-2-usa.coop.learner","learner","health",health,sizeof health);
-    mm2_coop_set_learner(1,!strcmp(health,"true"));
+    nes_mod_option_value("mega-man-2-usa.coop.learner","learner","players",players,sizeof players);
+    unsigned seats=!strcmp(players,"p3")?4u:!strcmp(players,"both")?6u:2u;
+    mm2_coop_set_learner(seats,!strcmp(health,"true"));
+}
+static int character(const char *key,const char *fallback) {
+    char value[16];snprintf(value,sizeof value,"%s",fallback);
+    nes_mod_option_value(PACKAGE,"coop",key,value,sizeof value);
+    int c=mm2_character_parse(value);
+    return c<0?mm2_character_parse(fallback):c;
 }
 static void activate(void) {
-    char view[16]="shared",p1[16]="megaman",wait[16]="false",tanks[16]="true";
+    char view[16]="shared",players[8]="3",wait[16]="false",tanks[16]="true";
     nes_mod_option_value(PACKAGE,"coop","coop-view",view,sizeof view);
-    nes_mod_option_value(PACKAGE,"coop","player-one",p1,sizeof p1);
+    nes_mod_option_value(PACKAGE,"coop","players",players,sizeof players);
     nes_mod_option_value(PACKAGE,"coop","wait-both",wait,sizeof wait);
     nes_mod_option_value(PACKAGE,"coop","separate-etanks",tanks,sizeof tanks);
-    int mode=!strcmp(view,"split")?1:!strcmp(view,"p1")?2:!strcmp(view,"p2")?3:0;
-    mm2_coop_configure(1,mode!=0,!strcmp(p1,"protoman"),mode,!strcmp(wait,"true"),!strcmp(tanks,"true"));
+    int count=!strcmp(players,"2")?2:3;
+    int roster=mm2_coop_pack_roster(count,character("player-one","megaman"),
+        character("player-two","protoman"),character("player-three","bass"));
+    int mode=!strcmp(view,"split")?1:!strcmp(view,"p1")?2:!strcmp(view,"p2")?3:!strcmp(view,"p3")?4:0;
+    mm2_coop_configure(1,mode!=0,roster,mode,!strcmp(wait,"true"),!strcmp(tanks,"true"));
 }
 NES_MOD_CONSTRUCTOR(register_mm2_coop_mod) {
     if(!nes_mod_register_reset_callback(reset_learner))
