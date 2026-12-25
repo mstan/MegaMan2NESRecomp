@@ -15,7 +15,7 @@ rom_crc32 = "0fcfc04d"
 [[feature]]
 id = "coop"
 name = "Co-op"
-description = "Cooperative play for two or three simultaneous players. Wily 5 teleporters wait for every active player to enter the same pod; the on-screen hint names the character to join. Hold Select for 1.5 seconds to leave and press again to return safely. Assign each controller or keyboard in Controls."
+description = "Play together as two or three players. Online play has two, and the host's settings decide both characters. Wily 5 teleporters wait for every active player to enter the same pod; the on-screen hint names the character to join. Hold Select for 1.5 seconds to leave and press again to return safely. Assign each controller or keyboard in Controls."
 group = "Gameplay"
 default_enabled = false
 requires = ["mega-man-2-usa.character.protoman/protoman"]
