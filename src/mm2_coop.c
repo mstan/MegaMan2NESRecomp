@@ -105,10 +105,6 @@ int mm2_character_parse(const char *name) {
 const char *mm2_character_name(int character) {
     return character==MM2_CHAR_PROTOMAN?"PROTO MAN":character==MM2_CHAR_BASS?"BASS":"MEGA MAN";
 }
-int mm2_coop_second_character(const char *name,int first) {
-    int character=mm2_character_parse(name);
-    return character>=0?character:first==MM2_CHAR_PROTOMAN?MM2_CHAR_MEGAMAN:MM2_CHAR_PROTOMAN;
-}
 /* One byte for netplay settings and savestates: three base-3 characters
  * plus the seat count. */
 int mm2_coop_pack_roster(int players,int p1,int p2,int p3) {
@@ -1702,11 +1698,7 @@ static bool option(void *ctx,const char *name,const char *value) {
     }
     if(!strcmp(name,"--coop-p1") || !strcmp(name,"--coop-p2") || !strcmp(name,"--coop-p3")) {
         int character=mm2_character_parse(value);if(character<0)return false;
-        static int second_named;
-        s_chars[name[8]-'1']=(uint8_t)character;
-        if(name[8]=='2')second_named=1;
-        if(!second_named)s_chars[1]=(uint8_t)mm2_coop_second_character(NULL,s_chars[0]);
-        return true;
+        s_chars[name[8]-'1']=(uint8_t)character;return true;
     }
     if(!strcmp(name,"--coop-view")) {
         s_view=!strcmp(value,"split")?1:!strcmp(value,"p1")?2:!strcmp(value,"p2")?3:!strcmp(value,"p3")?4:0;

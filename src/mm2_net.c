@@ -44,11 +44,16 @@ static Settings s_offer,s_offline;
 static int s_saved;
 static unsigned s_offline_learners; /* the room only carries player two's */
 static int s_offline_health;
+static int s_offline_start,s_offline_set; /* solo choices: never an online simulation input */
 static const char PROTO[]="mega-man-2-usa.character.protoman";
 static const char COOP[]="mega-man-2-usa.coop";
 static int selected(const char *p,const char *f){return nes_mod_feature_selected(p,f)!=0;}
 static int option_is(const char *p,const char *f,const char *key,const char *want,const char *def) {
     char value[32];if(!nes_mod_option_value(p,f,key,value,sizeof value))snprintf(value,sizeof value,"%s",def);return !strcmp(value,want);
+}
+static int character(const char *key,int fallback) {
+    char value[16];if(!nes_mod_option_value(COOP,"coop",key,value,sizeof value))return fallback;
+    int c=mm2_character_parse(value);return c<0?fallback:c;
 }
 static Settings current(void) {
     uint8_t proto[5];mm2_proto_settings(proto);
@@ -67,11 +72,7 @@ static Settings offer(void) {
         c.independent=!option_is(COOP,"coop","coop-view","shared","shared");
         /* Only the two online characters are part of the session: two hosts
          * that differ in their unused player three offer the same roster. */
-        char one[16],two[16];
-        if(!nes_mod_option_value(COOP,"coop","player-one",one,sizeof one))one[0]=0;
-        if(!nes_mod_option_value(COOP,"coop","player-two",two,sizeof two))two[0]=0;
-        int first=mm2_character_parse(one);if(first<0)first=MM2_CHAR_MEGAMAN;
-        c.roster=mm2_coop_pack_roster(2,first,mm2_coop_second_character(two,first),MM2_CHAR_BASS);
+        c.roster=mm2_coop_pack_roster(2,character("player-one",MM2_CHAR_MEGAMAN),character("player-two",MM2_CHAR_PROTOMAN),MM2_CHAR_BASS);
         c.wait_both=option_is(COOP,"coop","wait-both","true","false");
         c.separate_etanks=option_is(COOP,"coop","separate-etanks","true","true");
         /* Online play seats two players: only player two can be a learner. */
@@ -143,14 +144,14 @@ static int settings_apply(const char *value) {
     /* Co-op is what makes the game two-player: the engine's seat point seats
      * both players and picks this peer's binding row (nes_netplay_seat.h). */
     if(!c.coop||!nes_netplay_seat_point_enter(COOP,"coop",2))return 0;
-    if(!s_saved){s_offline=current();s_offline_learners=(unsigned)mm2_coop_learners();s_offline_health=mm2_coop_learner_health();s_saved=1;}
-    mm2_proto_start_as(MM2_CHAR_PROTOMAN); /* Solo starting choice is not an online simulation input. */
+    if(!s_saved){s_offline=current();s_offline_learners=(unsigned)mm2_coop_learners();s_offline_health=mm2_coop_learner_health();mm2_proto_solo_choice(&s_offline_start,&s_offline_set);s_saved=1;}
+    mm2_proto_start_as(MM2_CHAR_PROTOMAN);mm2_proto_set_characters(MM2_SET_MEGA_PROTO);
     apply(c);s_sealed=1;
     if(cyc_extra_scanlines()!=(unsigned)c.lines)return 0;
     return 1;
 }
 static void settings_restore(void) {
-    s_sealed=0;if(s_saved){apply(s_offline);mm2_coop_set_learner(s_offline_learners,s_offline_health);s_saved=0;}
+    s_sealed=0;if(s_saved){apply(s_offline);mm2_coop_set_learner(s_offline_learners,s_offline_health);mm2_proto_start_as(s_offline_start);mm2_proto_set_characters(s_offline_set);s_saved=0;}
     nes_netplay_seat_point_leave();s_cli=0;
 }
 static int timing_get(char *out,int cap){return snprintf(out,cap,"%d:%u",(int)cyc_region(),cyc_extra_scanlines());}
