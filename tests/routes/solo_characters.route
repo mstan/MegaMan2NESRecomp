@@ -1,0 +1,15 @@
+# Solo: stand at the start of a stage and press Select three times.
+# tools/test_solo_characters.py runs it for every set and starting character.
+INCLUDE boot_to_select.route
+850 HOLD 002A 01
+860 START
+861 HOLD 002A 02
+866 -
+886 UNHOLD 002A
+1580 SELECT
+1582 -
+1640 SELECT
+1642 -
+1700 SELECT
+1702 -
+1750 -

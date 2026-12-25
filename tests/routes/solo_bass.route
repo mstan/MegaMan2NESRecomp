@@ -1,6 +1,6 @@
-# Solo: start as Bass, run, shoot and jump, then Select teleports through
+# Solo: start as Bass, run, shoot and jump, then Select switches through
 # Bass -> Mega Man -> Proto Man -> Bass.
-# Run --protoman on --proto-start bass.
+# Run --protoman on --proto-characters all --proto-start bass.
 INCLUDE boot_to_select.route
 850 HOLD 002A 01
 860 START

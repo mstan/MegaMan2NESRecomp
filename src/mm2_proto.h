@@ -8,6 +8,11 @@ int mm2_proto_character(void);
 int mm2_char_art_loaded(int character);
 int mm2_proto_available(void);
 void mm2_proto_start_as(int character);
+/* Solo character sets: a bit per MM2_CHAR_*. Select rotates inside the set. */
+enum { MM2_SET_MEGA_PROTO = 3, MM2_SET_MEGA_BASS = 5, MM2_SET_PROTO_BASS = 6, MM2_SET_ALL = 7 };
+int mm2_proto_characters_parse(const char *name);   /* 0: unknown name */
+void mm2_proto_set_characters(int set);
+void mm2_proto_solo_choice(int *start,int *set);
 void mm2_proto_settings(uint8_t out[5]);
 int mm2_proto_source_hash(uint8_t out[32]);
 int mm2_proto_composing(void);

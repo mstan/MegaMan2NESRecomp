@@ -66,10 +66,11 @@ static uint8_t s_proto_tiles[PROTO_KEYS][16], s_bass_tiles[BASS_KEYS][16];
 static Art s_art[MM2_CHARACTERS];
 static int s_on;
 static int s_start = MM2_CHAR_PROTOMAN;
+static int s_set = MM2_SET_MEGA_PROTO; /* solo characters Select switches between, bit per MM2_CHAR_* */
 static struct { uint8_t shield, damage, recoil, shots; } s_config = {0,1,1,3};
 typedef struct {
     uint8_t magic[4], enabled, shield, damage, recoil, shots, pad;
-    uint8_t selected, teleport, invincible, reserved;
+    uint8_t selected, teleport, invincible, characters; /* characters: the solo set, 0 in co-op */
     uint8_t reflected[MM2_COOP_SEATS][2]; /* native lemon objects in the otherwise free slots 8/9 */
     uint64_t blocked, damage_hits, shot_limit;
     uint64_t reflected_shots;
@@ -94,6 +95,30 @@ int mm2_char_art_loaded(int character) {return character>0 && character<MM2_CHAR
 void mm2_proto_start_as(int character) {
     s_start = character>=0 && character<MM2_CHARACTERS ? character : MM2_CHAR_PROTOMAN;
 }
+int mm2_proto_characters_parse(const char *name) {
+    static const struct {const char *name;int set;} SETS[]={
+        {"megaman-protoman",MM2_SET_MEGA_PROTO},{"megaman-bass",MM2_SET_MEGA_BASS},
+        {"protoman-bass",MM2_SET_PROTO_BASS},{"all",MM2_SET_ALL}};
+    for(size_t i=0;name && i<sizeof SETS/sizeof SETS[0];i++)if(!strcmp(name,SETS[i].name))return SETS[i].set;
+    return 0;
+}
+static int solo_first(void);
+void mm2_proto_set_characters(int set) {
+    s_set = set==MM2_SET_MEGA_BASS || set==MM2_SET_PROTO_BASS || set==MM2_SET_ALL ? set : MM2_SET_MEGA_PROTO;
+    if(s_on && !mm2_coop_enabled() && !(s_set&(1<<S.selected)))S.selected=(uint8_t)solo_first();
+}
+void mm2_proto_solo_choice(int *start,int *set) {*start=s_start;*set=s_set;}
+/* The next character of the solo set after `from` whose art loaded, `from`
+ * itself when it is the only one. */
+static int solo_next(int from) {
+    for(int n=1;n<=MM2_CHARACTERS;n++) {
+        int c=(from+n)%MM2_CHARACTERS;
+        if((s_set&(1<<c)) && (c==MM2_CHAR_MEGAMAN || mm2_char_art_loaded(c)))return c;
+    }
+    return MM2_CHAR_MEGAMAN;
+}
+/* The starting character, or the set's first one when it is not in the set. */
+static int solo_first(void) {return solo_next((s_set&(1<<s_start))?s_start+MM2_CHARACTERS-1:MM2_CHARACTERS-1);}
 /* The current body's character: the seat's choice in co-op, the solo
  * selection otherwise. Mega Man (0) whenever the art is unavailable. */
 int mm2_proto_character(void) {
@@ -481,7 +506,7 @@ int mm2_proto_dispatch(void) {
     if (!S.teleport && (RAM(Z_joy_new) & BTN_SELECT) && mm2_scene_get() == 1 &&
         RAM(Z_status) >= 3 && RAM(Z_status) <= 10 && !RAM(Z_scroll_dir) &&
         !RAM(Z_time_stopper) && !RAM(Z_out_of_screen) && RAM(A_obj_hp) &&
-        mm2_slide_cancel_for_switch()) {
+        solo_next(S.selected)!=S.selected && mm2_slide_cancel_for_switch()) {
         mm2_charge_cancel();
         S.teleport = 1;
         S.invincible = RAM(Z_invincible);
@@ -507,10 +532,7 @@ static void frame_end(void *ctx) {
     }
     if (!s_on || !S.teleport) return;
     if (S.teleport == 16) {
-        /* Select cycles Mega Man, Proto Man and (when its art loaded) Bass. */
-        int next=(S.selected+1)%MM2_CHARACTERS;
-        if(next && !mm2_char_art_loaded(next))next=0;
-        S.selected=(uint8_t)next;teleport_sound(0x30);
+        S.selected=(uint8_t)solo_next(S.selected);teleport_sound(0x30);
     }
     if (++S.teleport > 32) {
         S.teleport = 0;
@@ -818,7 +840,7 @@ static const Site SITES[] = {
 
 void mm2_proto_set(int enabled, int mode) {
     if(mm2_net_locked())return;
-    if (enabled && !s_on) S.selected = (uint8_t)s_start;
+    if (enabled && !s_on) S.selected = (uint8_t)solo_first();
     if (!enabled && s_on && S.teleport) { S.teleport = 0; POKE(Z_invincible, S.invincible); }
     if (!enabled && s_on) {
         mm2_tp_release_range(MM2_TK_CHARACTER, MM2_TP_KEYS - MM2_TK_CHARACTER);
@@ -835,19 +857,22 @@ void mm2_proto_set(int enabled, int mode) {
     mm2_bp_refresh_hooks(); mm2_ws_refresh();
 }
 
+/* The set matters only where Select switches: solo play with the mod on. */
+static uint8_t record_characters(void) {return (uint8_t)(s_on && !mm2_coop_enabled()?s_set:0);}
 static int record_get(uint8_t *buf, int cap) {
     if (cap < (int)sizeof S) return -1;
-    memcpy(S.magic, "PM08", 4); S.enabled = (uint8_t)s_on;
+    memcpy(S.magic, "PM09", 4); S.enabled = (uint8_t)s_on; S.characters = record_characters();
     memcpy(&S.shield, &s_config, sizeof s_config);
     memcpy(buf, &S, sizeof S); return (int)sizeof S;
 }
 static int record_valid(const uint8_t *buf, int len) {
     if (!buf || len == 0) return !s_on;
-    if (len != sizeof S || memcmp(buf, "PM08", 4)) return 0;
+    if (len != sizeof S || memcmp(buf, "PM09", 4)) return 0;
     ProtoState next; memcpy(&next, buf, sizeof next);
     for(int seat=0;seat<MM2_COOP_SEATS;seat++)for(int i=0;i<2;i++)if(next.reflected[seat][i]>1)return 0;
     return buf[4] == s_on && !memcmp(buf + 5, &s_config, sizeof s_config) &&
-        next.selected < MM2_CHARACTERS && next.teleport <= 32;
+        next.selected < MM2_CHARACTERS && next.teleport <= 32 && next.characters == record_characters() &&
+        (!next.characters || (next.characters & (1 << next.selected)));
 }
 static int record_set(const uint8_t *buf, int len) {
     if (!record_valid(buf, len)) return 0;
@@ -874,7 +899,7 @@ static int drops_set(const uint8_t *buf,int len) {
 static void power_on(void *ctx) {
     (void)ctx; memset(&S, 0, sizeof S);
     memset(&D,0,sizeof D);D.stage=255;
-    S.selected = (uint8_t)(!s_on ? 0 : mm2_coop_enabled() ? MM2_CHAR_PROTOMAN : s_start);
+    S.selected = (uint8_t)(!s_on ? 0 : mm2_coop_enabled() ? MM2_CHAR_PROTOMAN : solo_first());
     memset(s_last_hit, 0, sizeof s_last_hit); memset(s_last_recoil, 0, sizeof s_last_recoil);
 }
 static void state_loaded(void *ctx) { (void)ctx; mm2_ws_refresh(); }
@@ -901,6 +926,11 @@ static bool option(void *ctx, const char *name, const char *value) {
         if (ch < 0) return 0;
         mm2_proto_start_as(ch); return 1;
     }
+    if (!strcmp(name, "--proto-characters")) {
+        int set=mm2_proto_characters_parse(value);
+        if (!set) return 0;
+        mm2_proto_set_characters(set); return 1;
+    }
     if (!strcmp(name, "--protoman")) {
         int on = strcmp(value, "off") && strcmp(value, "0");
         char why[160];
@@ -917,7 +947,8 @@ static bool option(void *ctx, const char *name, const char *value) {
 }
 static const CycHostOption OPTIONS[] = {
     {"--proto-sheet", true, "FILE: optional supported Proto Man PNG override (bundled by default)"},
-    {"--proto-start", true, "megaman|protoman|bass: solo starting character; Select cycles"},
+    {"--proto-characters", true, "megaman-protoman|megaman-bass|protoman-bass|all: solo characters Select switches between"},
+    {"--proto-start", true, "megaman|protoman|bass: solo starting character (the set's first when it is not in the set)"},
     {"--protoman", true, "on|off: Proto Man with bundled graphics"},
     {"--proto-mode", true, "megaman|protoman: normal reskin (default), or combined Proto Man abilities/drawbacks"},
 };
