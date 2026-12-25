@@ -107,6 +107,10 @@ add_custom_command(TARGET MegaMan2Recomp POST_BUILD
 
 # Online co-op: this title opts in to the engine's netplay.
 nesrecomp_enable_recomp_net(MegaMan2Recomp)
+# Three local seats, but rooms seat two players (mm2_net.c): never offer a third.
+get_target_property(mm2_definitions MegaMan2Recomp COMPILE_DEFINITIONS)
+list(REMOVE_ITEM mm2_definitions NESRECOMP_GAME_PLAYERS=3)
+set_target_properties(MegaMan2Recomp PROPERTIES COMPILE_DEFINITIONS "${mm2_definitions};NESRECOMP_GAME_PLAYERS=2")
 
 # Disposable rollback fixtures never enter a production build.
 option(MM2_NETPLAY_TEST_BOOT "Allow exact current-build preadmission QA fixtures" OFF)
