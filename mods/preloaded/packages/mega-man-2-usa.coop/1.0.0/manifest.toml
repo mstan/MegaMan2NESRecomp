@@ -93,6 +93,10 @@ label = "Player two character (guest online)"
 description = "Online, the host picks this for the guest. Two players may pick the same character."
 type = "choice"
 default = "protoman"
+# Releases up to 1.0.5 had no player two choice: player two was whoever player one was not.
+migrate_when_option = "player-one"
+migrate_when_value = "protoman"
+migrate_value = "megaman"
 [[option.choice]]
 value = "megaman"
 label = "Mega Man"
