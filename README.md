@@ -51,15 +51,17 @@ assign them in **Controls**. Two-player co-op also works online; see
 Playing alone? Enable **Proto Man and Bass** and press **Select** during a
 stage to switch. Health, weapons and progress carry over. In the mod's
 settings, **Characters** chooses who you switch between: Mega Man and Proto
-Man (the default), Mega Man and Bass, Proto Man and Bass, or all three.
+Man (the default), Mega Man and Bass, Proto Man and Bass, or Mega Man, Proto
+Man, and Bass.
 **Starting character** chooses who you begin as.
 
 Bass plays exactly like Mega Man: same jump, shot, damage and weapons. He only
 looks different. A Bass-specific mode may follow once this base is stable.
 
-By default Proto Man plays exactly like Mega Man. Choose **Proto Man mode**
-for his signature style: a shield that bounces small bullets back while he jumps,
-in exchange for taking double damage and firing two shots at a time instead of three.
+Proto Man has his signature style: a shield that bounces small bullets back while
+he jumps, in exchange for taking double damage and firing two shots at a time
+instead of three. Set **Proto Man's abilities** to **Same as Mega Man** to have
+him play exactly like Mega Man.
 
 ## Slide and charge shot from Mega Man 4
 

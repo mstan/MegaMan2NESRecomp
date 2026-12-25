@@ -64,7 +64,7 @@ static Settings current(void) {
 static Settings offer(void) {
     Settings c=current();if(!cyc_session_mods_enabled())return c;
     if(!(s_cli&2)) {
-        c.proto=selected(PROTO,"protoman");c.shield=option_is(PROTO,"protoman","mode","protoman","megaman");
+        c.proto=selected(PROTO,"protoman");c.shield=option_is(PROTO,"protoman","mode","protoman","protoman");
         c.damage=1+c.shield;c.recoil=1;c.shots=3-c.shield;
     }
     if(!(s_cli&1)) {
