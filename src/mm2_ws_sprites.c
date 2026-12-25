@@ -662,7 +662,13 @@ static const struct { const char *id; } SITES[] = {
 
 void mm2_sprites_configure(int enabled) {
     s_enabled = enabled;
-    for (size_t i = 0; i < sizeof SITES / sizeof SITES[0]; i++) nes_mod_set_function_hook_enabled(SITES[i].id, enabled);
+    /* The character switch asks for the scene, so solo play with the character mod keeps track of it even while the
+     * picture is the console's own (Mega Man standing, widescreen off). */
+    int scene = enabled || mm2_proto_available();
+    for (size_t i = 0; i < sizeof SITES / sizeof SITES[0]; i++) {
+        const char *name = SITES[i].id + sizeof "mm2.widescreen." - 1;
+        nes_mod_set_function_hook_enabled(SITES[i].id, !strncmp(name, "scene-", 6) || !strcmp(name, "sprites") ? scene : enabled);
+    }
     if (probe_wanted()) {     /* the measuring observers also run with the mod off (they change nothing) */
         nes_mod_set_function_hook_enabled("mm2.widescreen.draw-max", 1);
         nes_mod_set_function_hook_enabled("mm2.widescreen.sprites-done", 1);
