@@ -24,10 +24,9 @@ screen at the same time.
 
 - **Two or three players.** Choose **Players** in the Co-op settings. Two
   is the default.
-- **Pick your hero.** Every player chooses Mega Man, Proto Man or Bass in the
-  Co-op settings (**Player one/two/three character**). The defaults are Mega
-  Man, Proto Man and Bass; if player one takes Proto Man, player two becomes
-  Mega Man unless you choose otherwise. Players may pick the same hero.
+- **Pick your hero.** The Co-op settings have a Mega Man, Proto Man or Bass
+  choice for each player. Players may pick the same hero. Online, the host
+  picks for both players.
 - **Your own stuff.** Each player has their own health, weapons, weapon energy
   and E-tanks. Lives and unlocked weapons are shared.
 - **Your view.** Play on one shared screen, or side by side in split screen
@@ -49,9 +48,11 @@ assign them in **Controls**. Two-player co-op also works online; see
   <img src="docs/screenshots/switch.gif" width="448" alt="Mega Man teleports out and Proto Man teleports in, then they switch back">
 </p>
 
-Playing alone? Enable **Proto Man** and press **Select** to teleport from
-Mega Man to Proto Man to Bass and back during a stage. Health, weapons and
-progress carry over. Choose who you start as in Proto Man's settings.
+Playing alone? Enable **Proto Man and Bass** and press **Select** during a
+stage to switch. Health, weapons and progress carry over. In the mod's
+settings, **Characters** chooses who you switch between: Mega Man and Proto
+Man (the default), Mega Man and Bass, Proto Man and Bass, or all three.
+**Starting character** chooses who you begin as.
 
 Bass plays exactly like Mega Man: same jump, shot, damage and weapons. He only
 looks different. A Bass-specific mode may follow once this base is stable.
@@ -111,7 +112,7 @@ original framing; the pause menu stays wide.
 | **Co-op** | Two or three players at once as Mega Man, Proto Man or Bass, each picking their own hero. Online play is two players. | Off |
 | **Learner Mode** | Choose player two, player three or both as learners: they keep hurt reactions without losing health, and return safely beside the leader after fatal hazards or being left behind. Automatically enables Co-op. | Off |
 | **High Refresh Rate** | Interpolates camera and object motion at your display rate or a custom 60–360 FPS target. | On (Match display) |
-| **Proto Man** | Play as Proto Man or Bass, and switch characters with Select. | Off |
+| **Proto Man and Bass** | Choose your characters for solo play and switch between them with Select. | Off |
 | **Slide** | Mega Man 4's slide. Needs your Mega Man 4 ROM. | Off |
 | **Charge shot** | Mega Man 4's charged Mega Buster. Needs your Mega Man 4 ROM. | Off |
 | **Widescreen** | Fit, 16:9, 21:9 or 32:9. | On (Fit) |
@@ -251,7 +252,8 @@ from the Mega Man 10 sheet (needs Pillow).
 `--protoman on`, `--coop on`, `--coop-players 2|3`,
 `--coop-p1|--coop-p2|--coop-p3 megaman|protoman|bass`,
 `--coop-view shared|split|p1|p2|p3`, `--coop-learner off|p2|p3|both`,
-`--coop-learner-health on|off`, `--proto-start megaman|protoman|bass`,
+`--coop-learner-health on|off`, `--proto-characters megaman-protoman|megaman-bass|protoman-bass|all`,
+`--proto-start megaman|protoman|bass`,
 `--widescreen fit|16:9|21:9|32:9|off`, and
 `--mm4-rom <MM4-ROM> --slide on --charge on`. On the command line co-op
 defaults to two players. `--present-out` captures the
@@ -274,6 +276,8 @@ Three-player routes: `coop_trio` (stage entry and movement), `coop_trio_door`,
 `coop_trio_learners` (both learners) and `coop_trio_learner_mixed` (player three
 learns, player two takes over the lead); `solo_bass` covers Bass alone and the
 Select cycle. Each route's header lists its arguments.
+`tools/test_solo_characters.py EXE ROM OUTDIR` checks what Select switches to
+for every character set and starting character.
 
 Teleporting uses the game's own respawn: Mega Man's death picks the checkpoint
 from his screen (`$0440`, `home/megaman_death.asm` in the

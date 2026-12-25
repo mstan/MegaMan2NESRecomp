@@ -1,15 +1,20 @@
 # Co-op settings and netplay
 
-Enable the separate **Co-op** mod. It automatically enables **Proto Man** as
-a dependency. Co-op's settings own the roster, view and online controls;
-Proto Man's starting-character selection applies only to solo play. Existing
+Enable the separate **Co-op** mod. It automatically enables **Proto Man and
+Bass** as a dependency. Co-op's settings own the characters, view and online
+controls; the **Characters** and **Starting character** choices of Proto Man
+and Bass apply only to solo play. Existing
 Two players settings migrate to the new entry, and co-op stays at two players
 until **Players** is set to three. The credited
 character artwork is bundled; no sprite-sheet or MM4 prompt is needed for
 Proto Man or co-op. The separate slide and charge mods require each player's
-own Mega Man 4 ROM when enabled. Each player picks Mega Man, Proto Man or
-Bass, and **Players** chooses two or three players for local play. Online play
-is always two players with the Player one and Player two characters.
+own Mega Man 4 ROM when enabled. **Players** chooses two or three players for
+local play, and each player has a character choice.
+
+Online play is always two players. The host's **Player one character** is the
+host and the host's **Player two character** is the guest. The guest's own
+choices are ignored for the match and come back afterwards.
+
 The feature remains off by default.
 
 Either player triggers room transitions by default. **Both players must reach
