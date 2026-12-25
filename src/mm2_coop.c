@@ -105,6 +105,10 @@ int mm2_character_parse(const char *name) {
 const char *mm2_character_name(int character) {
     return character==MM2_CHAR_PROTOMAN?"PROTO MAN":character==MM2_CHAR_BASS?"BASS":"MEGA MAN";
 }
+int mm2_coop_second_character(const char *name,int first) {
+    int character=mm2_character_parse(name);
+    return character>=0?character:first==MM2_CHAR_PROTOMAN?MM2_CHAR_MEGAMAN:MM2_CHAR_PROTOMAN;
+}
 /* One byte for netplay settings and savestates: three base-3 characters
  * plus the seat count. */
 int mm2_coop_pack_roster(int players,int p1,int p2,int p3) {
@@ -1698,7 +1702,11 @@ static bool option(void *ctx,const char *name,const char *value) {
     }
     if(!strcmp(name,"--coop-p1") || !strcmp(name,"--coop-p2") || !strcmp(name,"--coop-p3")) {
         int character=mm2_character_parse(value);if(character<0)return false;
-        s_chars[name[8]-'1']=(uint8_t)character;return true;
+        static int second_named;
+        s_chars[name[8]-'1']=(uint8_t)character;
+        if(name[8]=='2')second_named=1;
+        if(!second_named)s_chars[1]=(uint8_t)mm2_coop_second_character(NULL,s_chars[0]);
+        return true;
     }
     if(!strcmp(name,"--coop-view")) {
         s_view=!strcmp(value,"split")?1:!strcmp(value,"p1")?2:!strcmp(value,"p2")?3:!strcmp(value,"p3")?4:0;
@@ -1862,7 +1870,7 @@ const CycHostExtras *mm2_coop_extras(void) {
         {"--coop-players",true,"2|3: co-op seats (default 2)"},
         {"--coop-view",true,"shared|split|p1|p2|p3: co-op display"},
         {"--coop-p1",true,"megaman|protoman|bass: player one's character"},
-        {"--coop-p2",true,"megaman|protoman|bass: player two's character"},
+        {"--coop-p2",true,"megaman|protoman|bass: player two's character (default: player one's partner)"},
         {"--coop-p3",true,"megaman|protoman|bass: player three's character"},
         {"--coop-learner",true,"off|p2|p3|both: learner seats (no health loss, rescued beside the leader)"},
         {"--coop-learner-health",true,"on|off: show the learners' health bars (default off)"},

@@ -63,14 +63,13 @@ static Settings offer(void) {
     if(!(s_cli&1)) {
         c.coop=selected(COOP,"coop");
         c.independent=!option_is(COOP,"coop","coop-view","shared","shared");
-        char p[3][16]={"megaman","protoman","bass"};
-        static const char *keys[3]={"player-one","player-two","player-three"};
-        int chars[3];
-        for(int i=0;i<3;i++) {
-            nes_mod_option_value(COOP,"coop",keys[i],p[i],sizeof p[i]);
-            chars[i]=mm2_character_parse(p[i]);if(chars[i]<0)chars[i]=i;
-        }
-        c.roster=mm2_coop_pack_roster(2,chars[0],chars[1],chars[2]);
+        /* Only the two online characters are part of the session: two hosts
+         * that differ in their unused player three offer the same roster. */
+        char one[16],two[16];
+        if(!nes_mod_option_value(COOP,"coop","player-one",one,sizeof one))one[0]=0;
+        if(!nes_mod_option_value(COOP,"coop","player-two",two,sizeof two))two[0]=0;
+        int first=mm2_character_parse(one);if(first<0)first=MM2_CHAR_MEGAMAN;
+        c.roster=mm2_coop_pack_roster(2,first,mm2_coop_second_character(two,first),MM2_CHAR_BASS);
         c.wait_both=option_is(COOP,"coop","wait-both","true","false");
         c.separate_etanks=option_is(COOP,"coop","separate-etanks","true","true");
         /* Online play seats two players: only player two can be a learner. */

@@ -8,6 +8,9 @@ enum { MM2_CHAR_MEGAMAN = 0, MM2_CHAR_PROTOMAN = 1, MM2_CHAR_BASS = 2, MM2_CHARA
 int mm2_coop_players(void);
 int mm2_character_parse(const char *name);
 const char *mm2_character_name(int character);
+/* Player two's character: the named one, else the partner of player one's
+ * (Mega Man beside Proto Man, Proto Man beside anyone else). */
+int mm2_coop_second_character(const char *name,int first);
 int mm2_coop_enabled(void);
 /* Learner Mode: any learner seat active. Player one is never a learner. */
 int mm2_coop_learner(void);
