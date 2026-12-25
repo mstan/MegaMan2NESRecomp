@@ -22,11 +22,12 @@ remember.
 Bring one or two friends through all of Dr. Wily's robots. Everyone is on
 screen at the same time.
 
-- **Two or three players.** Choose **Players** in the Co-op settings. Three
+- **Two or three players.** Choose **Players** in the Co-op settings. Two
   is the default.
 - **Pick your hero.** Every player chooses Mega Man, Proto Man or Bass in the
   Co-op settings (**Player one/two/three character**). The defaults are Mega
-  Man, Proto Man and Bass. Two players may pick the same hero.
+  Man, Proto Man and Bass; if player one takes Proto Man, player two becomes
+  Mega Man unless you choose otherwise. Players may pick the same hero.
 - **Your own stuff.** Each player has their own health, weapons, weapon energy
   and E-tanks. Lives and unlocked weapons are shared.
 - **Your view.** Play on one shared screen, or side by side in split screen
@@ -125,6 +126,7 @@ High Refresh Rate keeps gameplay, collision, original animation drawings and
 audio at their original speed. It adds about one game frame (16.6 ms) of visual
 delay. Actual output depends on the display and hardware; scene changes and
 teleports use completed pictures instead of stretching motion across them.
+Three-player split screen runs at the game's own frame rate.
 
 In Learner Mode's settings, **Learners** chooses player two, player three or
 both, whatever character they play. Player one is never a learner. A learner's
@@ -161,9 +163,9 @@ an NES 2.0 header with wrong RAM sizes (header bytes 7–11 read
 
 ### Steam Deck, SteamOS and Linux
 
-1. Get `MegaMan2Recomp-linux-<version>-x86_64.AppImage` from the
-   [releases](https://github.com/mstan/MegaMan2NESRecomp/releases/latest), or
-   build it yourself (see *Building from source* below).
+1. Build `MegaMan2Recomp-linux-<version>-x86_64.AppImage` (see *Building from
+   source* below). The [releases](https://github.com/mstan/MegaMan2NESRecomp/releases/latest)
+   carry the Windows version.
 2. Put it in its own folder, for example `~/Games/MegaMan2/`, together with
    your `Mega Man 2 (USA).nes`. The game finds a ROM beside the AppImage and
    keeps its saves and settings in that folder.

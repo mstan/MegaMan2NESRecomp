@@ -3,7 +3,8 @@
 Enable the separate **Co-op** mod. It automatically enables **Proto Man** as
 a dependency. Co-op's settings own the roster, view and online controls;
 Proto Man's starting-character selection applies only to solo play. Existing
-Two players settings migrate to the new entry. The credited
+Two players settings migrate to the new entry, and co-op stays at two players
+until **Players** is set to three. The credited
 character artwork is bundled; no sprite-sheet or MM4 prompt is needed for
 Proto Man or co-op. The separate slide and charge mods require each player's
 own Mega Man 4 ROM when enabled. Each player picks Mega Man, Proto Man or
