@@ -25,7 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { MAX_ENT = 192 };
+enum { MAX_ENT = 320 };
 
 typedef struct { int16_t part; int8_t slot; uint16_t key; } Ent;
 
@@ -44,19 +44,29 @@ static uint8_t s_def[MM2_TP_KEYS];
 static uint64_t s_stat[8];
 enum { ST_CLASH, ST_TAKE, ST_GIVE, ST_OVERFLOW, ST_REPLACED };
 
-/* Immutable donor poses are available to either logical player regardless
+/* Each co-op seat draws its backport tiles (keys below MM2_TK_CHARACTER)
+ * under its own key range, so two seats' frames never share a key. */
+static const int SEAT_BASE[MM2_COOP_SEATS]={0,1024,1152};
+static int seat_key(int key) {
+    int seat=mm2_coop_seat();
+    return key>=0 && key<MM2_TK_CHARACTER && seat>0 && seat<MM2_COOP_SEATS?key+SEAT_BASE[seat]:key;
+}
+
+/* Immutable donor poses are available to every logical player regardless
  * of which player owned the context when the feature was enabled. */
 void mm2_tp_define_shared(int key,const uint8_t *pix16) {
-    if(key<0 || key>=MM2_TK_CHARACTER || key+1024>=MM2_TP_KEYS)return;
-    for(int seat=0;seat<2;seat++) {
-        memcpy(s_pix[key+seat*1024],pix16,16);s_def[key+seat*1024]=1;
+    if(key<0 || key>=MM2_TK_CHARACTER)return;
+    for(int seat=0;seat<MM2_COOP_SEATS;seat++) {
+        memcpy(s_pix[key+SEAT_BASE[seat]],pix16,16);s_def[key+SEAT_BASE[seat]]=1;
     }
 }
 
 void mm2_tp_define(int key, const uint8_t *pix16) {
     if(key>=0 && key<MM2_TK_CHARACTER) {
-        if(!mm2_coop_enabled()) {memcpy(s_pix[key+1024],pix16,16);s_def[key+1024]=1;}
-        if(mm2_coop_seat())key+=1024;
+        if(!mm2_coop_enabled())for(int seat=1;seat<MM2_COOP_SEATS;seat++) {
+            memcpy(s_pix[key+SEAT_BASE[seat]],pix16,16);s_def[key+SEAT_BASE[seat]]=1;
+        }
+        key=seat_key(key);
     }
     if (key < 0 || key >= MM2_TP_KEYS) return;
     memcpy(s_pix[key], pix16, 16);
@@ -65,12 +75,12 @@ void mm2_tp_define(int key, const uint8_t *pix16) {
 
 /* the tile id a key is drawn with right now: the placeholder written while drawing (resolve replaces it) */
 int mm2_tp_id(int key) {
-    if(key>=0 && key<MM2_TK_CHARACTER && mm2_coop_seat())key+=1024;
+    key=seat_key(key);
     return key >= 0 && key < MM2_TP_KEYS && T.has[key] ? T.id[key] : 0xFF;
 }
 
 void mm2_tp_note(int key, int oam_slot, int part) {
-    if(key>=0 && key<MM2_TK_CHARACTER && mm2_coop_seat())key+=1024;
+    key=seat_key(key);
     if (T.nent >= MAX_ENT) { s_stat[ST_OVERFLOW]++; return; }
     if (key < 0 || key >= MM2_TP_KEYS || !s_def[key]) return;
     T.ent[T.nent].key = (uint16_t)key;

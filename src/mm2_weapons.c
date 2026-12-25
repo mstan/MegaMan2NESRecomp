@@ -23,7 +23,7 @@ typedef struct {
     uint8_t on, previous, pending, pad;
     uint64_t changes;
 } WeaponState;
-static WeaponState s_players[2];
+static WeaponState s_players[MM2_COOP_SEATS];
 #define W (s_players[mm2_coop_seat()])
 int mm2_weapons_enabled(void) { return s_on; }
 void mm2_weapons_set(int enabled) {
@@ -80,7 +80,7 @@ void mm2_weapons_read_input(int blocked) {
     else W.pending=(uint8_t)fresh;
     W.previous = (uint8_t)held;
 }
-void mm2_weapons_clear_pending(int seat) {if(seat>=0 && seat<2)s_players[seat].pending=0;}
+void mm2_weapons_clear_pending(int seat) {if(seat>=0 && seat<MM2_COOP_SEATS)s_players[seat].pending=0;}
 static void input(void *ctx, uint8_t buttons[2]) {
     (void)ctx;(void)buttons;
     if(!mm2_coop_enabled())mm2_weapons_read_input(0);
@@ -88,19 +88,19 @@ static void input(void *ctx, uint8_t buttons[2]) {
 static void frame_end(void *ctx) {
     (void)ctx;
     if(!mm2_coop_enabled())W.pending=0;
-    else if(mm2_scene_get()!=MM2_SCENE_STAGE)for(int seat=0;seat<2;seat++)mm2_weapons_clear_pending(seat);
+    else if(mm2_scene_get()!=MM2_SCENE_STAGE)for(int seat=0;seat<MM2_COOP_SEATS;seat++)mm2_weapons_clear_pending(seat);
 }
 static void power_on(void *ctx) { (void)ctx; memset(s_players, 0, sizeof s_players); }
 static int get(uint8_t *out, int cap) {
     if (cap < sizeof s_players) return -1;
-    for(int i=0;i<2;i++) {memcpy(s_players[i].magic,"WC02",4);s_players[i].on=(uint8_t)s_on;}
+    for(int i=0;i<MM2_COOP_SEATS;i++) {memcpy(s_players[i].magic,"WC03",4);s_players[i].on=(uint8_t)s_on;}
     memcpy(out, s_players, sizeof s_players); return sizeof s_players;
 }
 static int valid(const uint8_t *in, int len) {
     if (!len) return !s_on;
     if (!in || len != sizeof s_players) return 0;
-    WeaponState next[2];memcpy(next,in,sizeof next);
-    for(int i=0;i<2;i++)if(memcmp(next[i].magic,"WC02",4)||next[i].on!=s_on||next[i].previous>3||next[i].pending>3)return 0;
+    WeaponState next[MM2_COOP_SEATS];memcpy(next,in,sizeof next);
+    for(int i=0;i<MM2_COOP_SEATS;i++)if(memcmp(next[i].magic,"WC03",4)||next[i].on!=s_on||next[i].previous>3||next[i].pending>3)return 0;
     return 1;
 }
 static int set(const uint8_t *in, int len) {

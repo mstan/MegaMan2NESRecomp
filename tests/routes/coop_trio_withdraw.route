@@ -1,0 +1,32 @@
+# Heat start: withdraw P3 (Bass), P1 and P2 continue, then P3 returns.
+# Run --coop on --coop-players 3 --protoman on.
+INCLUDE boot_to_select.route
+850 HOLD 002A 01
+860 START
+861 HOLD 002A 00
+866 -
+886 UNHOLD 002A
+1510 HOLD 0430-043F 00
+1510 POKE 009A FF
+1510 POKE 009B 07
+1510 POKE 009C-00A6 1C
+1590 X1:R
+1591 X1:-
+1592 X2:R
+1593 X2:-
+1594 X2:R
+1595 X2:-
+1600 3:SELECT
+1688 SAVESTATE coop_withdraw_armed
+1700 SAVESTATE coop_withdraw_beam
+1740 RIGHT
+1740 X1:R
+1741 X1:-
+1750 SAVESTATE coop_withdraw_hidden
+1764 -
+1770 3:-
+1800 3:SELECT
+1801 3:-
+1804 SAVESTATE coop_rejoin_beam
+1812 SAVESTATE coop_rejoin_open
+1880 -

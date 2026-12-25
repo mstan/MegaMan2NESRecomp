@@ -4,6 +4,7 @@
  * choices (spawns, health bars) from the same feature. */
 #include "cyc_widescreen.h"
 #include "mod_runtime.h"
+#include <stddef.h>
 
 #include <stdbool.h>
 

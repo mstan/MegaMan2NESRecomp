@@ -3,3 +3,10 @@ Source: The Spriters Resource
 https://www.spriters-resource.com/wii/mm9/asset/68438/
 
 Original Mega Man character graphics: Capcom.
+
+Bass sprites (bass.png): Mega Man 10 "Bass, Treble and Reggae" sheet,
+ripped by Random Talking Bush.
+Source: The Spriters Resource
+Cropped, aligned and recoloured for this strip by tools/make_bass_sheet.py.
+
+Original Bass character graphics: Capcom.

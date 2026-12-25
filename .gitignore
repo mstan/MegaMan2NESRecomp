@@ -22,3 +22,4 @@ __pycache__/
 /qa_*/
 /*.cycstate
 /release/
+/release-linux/

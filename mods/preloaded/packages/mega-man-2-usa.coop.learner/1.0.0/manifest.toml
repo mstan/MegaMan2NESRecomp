@@ -1,9 +1,9 @@
 format_version = 1
 id = "mega-man-2-usa.coop.learner"
 version = "1.0.0"
-name = "Player 2 Learner Mode"
+name = "Learner Mode"
 author = "mstan"
-description = "A forgiving partner mode: player two keeps playing without losing health or lives and returns beside player one after a fall."
+description = "A forgiving partner mode: the chosen players (two, three or both) keep playing without losing health or lives and return beside the leader after a fall."
 license = "MIT"
 resolver = "declarative"
 save_compatibility = "requires-same-mods"
@@ -14,8 +14,8 @@ rom_crc32 = "0fcfc04d"
 
 [[feature]]
 id = "learner"
-name = "Player 2 Learner Mode"
-description = "Player two cannot lose health. Fatal hazards and being left behind bring them safely back beside player one without stopping play. Both players can open their own weapon menu. Player one leads the camera and doors; player one's death restarts the team."
+name = "Learner Mode"
+description = "Choose which players are learners. A learner cannot lose health; fatal hazards and being left behind bring them safely back beside the leader without stopping play. Every player can open their own weapon menu. Player one always plays normally and leads; a player who is not a learner plays normal co-op with player one and can take over the lead. The team restarts when every non-learner is down."
 group = "Gameplay"
 default_enabled = false
 requires = ["mega-man-2-usa.coop/coop"]
@@ -26,7 +26,24 @@ id = "mega-man-2-usa.coop.learner"
 
 [[option]]
 feature = "learner"
+id = "players"
+label = "Learners"
+description = "Which players are learners. Player one always plays normally. Online play has two players, so only player two can be a learner there."
+type = "choice"
+default = "p2"
+[[option.choice]]
+value = "p2"
+label = "Player two"
+[[option.choice]]
+value = "p3"
+label = "Player three"
+[[option.choice]]
+value = "both"
+label = "Players two and three"
+
+[[option]]
+feature = "learner"
 id = "health"
-label = "Show player two's health bar"
+label = "Show the learners' health bars"
 type = "boolean"
 default = false

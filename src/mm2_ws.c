@@ -148,7 +148,7 @@ static int draw_part(uint32_t *out, const uint8_t *behind, int W, int H, int cx,
             int v = (p->flags & MM2_PART_CHARACTER) ? mm2_proto_tile_pixel(p->character_key,row,bit) :
                 ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1);
             if (!v) continue;
-            uint32_t color=mm2_coop_enabled() ? mm2_coop_color((p->flags & 32) != 0,p->attr & 3,v,p->flags) :
+            uint32_t color=mm2_coop_enabled() ? mm2_coop_color(p->seat,p->attr & 3,v,p->flags) :
                 (p->flags & MM2_PART_CHARACTER_EFFECT) ? mm2_proto_effect_color(p->attr & 3, v) :
                 (p->flags & MM2_PART_CHARACTER) ? mm2_proto_color(p->attr & 3, v) :
                 cyc_render_color(16 + (p->attr & 3) * 4 + v);
@@ -257,12 +257,12 @@ static int render_frame(uint32_t *out, int W, int H, int native_x0, const uint32
     if(mm2_coop_enabled() && mm2_coop_view_mode()==1 && native && W>=2 && H==240) {
         /* Common title/intro/result frames have no per-seat world snapshot.
          * Keep the selected panel layout while both show that native scene. */
-        int half=W/2;
+        int panels=mm2_coop_players();
         for(int y=0;y<H;y++)for(int x=0;x<W;x++) {
-            int local=x>=half?x-half:x,span=x>=half?W-half:half;
-            out[y*W+x]=native[y*256+local*256/span];
+            int seat=x*panels/W,start=seat*W/panels,span=(seat+1)*W/panels-start;
+            out[y*W+x]=native[y*256+(x-start)*256/span];
         }
-        for(int y=0;y<H;y++)out[y*W+half]=0xFF000000u;
+        for(int seat=1;seat<panels;seat++)for(int y=0;y<H;y++)out[y*W+seat*W/panels]=0xFF000000u;
         cyc_render_set_margins(-1,-1);return 1;
     }
     if(mm2_coop_menu_active()&&mm2_coop_shared_fallback(out,W,H))return 1;
@@ -503,7 +503,7 @@ static int render(uint32_t *out,int W,int H,int native_x0,const uint32_t *native
         ((uint64_t)g_mm2_frame.comp_right<<16) | ((uint64_t)mm2_coop_view_mode()<<24) |
         ((uint64_t)mm2_world_generation()<<32));
     int handled=render_frame(out,W,H,native_x0,native,user);
-    if(mm2_coop_enabled() || !mm2_proto_enabled() || !g_mm2_frame.valid ||
+    if(mm2_coop_enabled() || !mm2_proto_character() || !g_mm2_frame.valid ||
        g_mm2_frame.stage_on!=MM2_SCENE_MENU || mm2_scene_get()!=MM2_SCENE_MENU ||
        RAM(0xFE)!=1 || !native || W<256 || H!=240)return handled;
     int origin=handled?s_c.native_x0:native_x0;
@@ -513,7 +513,7 @@ static int render(uint32_t *out,int W,int H,int native_x0,const uint32_t *native
         cyc_render_set_native_origin(origin);
     }
     int x=origin+152,y=161;
-    if(x>0 && x+16<=W)mm2_proto_life_icon(out,W,H,x,y,out[y*W+x-1]);
+    if(x>0 && x+16<=W)mm2_char_life_icon(mm2_proto_character(),out,W,H,x,y,out[y*W+x-1]);
     return 1;
 }
 

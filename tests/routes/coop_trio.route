@@ -1,0 +1,38 @@
+# Three-player local preview: players two and three move, jump and shoot
+# beside player one. Not combat or world-lifecycle coverage.
+# Run --coop on --coop-players 3 --protoman on (player three defaults to Bass).
+INCLUDE boot_to_select.route
+850 HOLD 002A 01
+860 START
+861 HOLD 002A 00
+866 -
+886 UNHOLD 002A
+886 HOLD 00A8 09
+1510 POKE 009C-00A6 1C
+1540 -
+1570 POKE 009A FF
+1570 POKE 009B 07
+1580 2:RIGHT
+1580 3:LEFT
+1610 2:-
+1620 3:-
+1630 2:A
+1632 3:A
+1640 2:-
+1642 3:-
+1640 SAVESTATE trio_jump
+1670 2:LEFT+B
+1670 3:RIGHT+B
+1690 2:-
+1690 3:-
+1750 2:B
+1752 3:B
+1760 2:-
+1762 3:-
+1800 RIGHT
+1800 2:RIGHT
+1800 3:RIGHT
+1900 -
+1900 2:-
+1900 3:-
+1910 SAVESTATE trio_walked

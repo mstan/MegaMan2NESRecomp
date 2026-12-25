@@ -45,11 +45,11 @@ typedef struct {
     uint16_t keep_hp;
     Shot    shot[5];           /* by object slot (2-4 used) */
 } Charge;
-static Charge s_players[2];
+static Charge s_players[MM2_COOP_SEATS];
 #define C (s_players[mm2_coop_seat()])
 int mm2_charge_kind(int slot) { return slot >= 2 && slot <= 4 ? C.shot[slot].kind : 0; }
 int mm2_charge_counter(void) { return C.counter; }
-int mm2_charge_counter_for(int seat) { return seat>=0&&seat<2?s_players[seat].counter:0; }
+int mm2_charge_counter_for(int seat) { return seat>=0&&seat<MM2_COOP_SEATS?s_players[seat].counter:0; }
 static int s_on;
 static uint64_t s_stat[8];
 enum { ST_HALF, ST_FULL, ST_NOFIRE, ST_PASS, ST_DESTROYED, ST_CANCEL };
@@ -114,7 +114,7 @@ static int load_data(void) {
 }
 
 /* ---- sounds (Mega Man 4's own driver, mm2_bp_audio.c) ---- */
-static int s_last_counters[2];
+static int s_last_counters[MM2_COOP_SEATS];
 #define s_last_counter (s_last_counters[mm2_coop_seat()])
 static void fire_sound(int kind) { if (g_bp.charge_sound) mm2_audio_play(kind == KIND_FULL ? 0x3D : 0x21); }
 static void charge_sound(int counter) {     /* $22 at counter $32, then $27 each time the $5C-$63 loop wraps */
@@ -166,7 +166,7 @@ static void fire(int kind) {
         if (!(RAM((uint16_t)(A_obj_flag + x)) & OBJ_EXISTS)) { slot = x; break; }
     if (!slot || RAM(Z_out_of_screen) || full_alive()) { s_stat[ST_NOFIRE]++; return; }
     int muzzle_y=mm2_proto_muzzle_y(-1);
-    if(mm2_proto_enabled() && (muzzle_y<0 || muzzle_y>=240)) { s_stat[ST_NOFIRE]++; return; }
+    if(mm2_proto_character() && (muzzle_y<0 || muzzle_y>=240)) { s_stat[ST_NOFIRE]++; return; }
     int right = (RAM(A_obj_flag) & OBJ_FACING_RIGHT) != 0;
     int dx = right ? 16 : -15;                 /* Mega Man 4: X+16 facing right, X-15 facing left */
     POKE((uint16_t)(A_obj_ptr + slot), 0x23);                                   /* a lemon's object */
@@ -262,7 +262,7 @@ static void shot_ai(int slot, Shot *sh) {
 
 /* Steer the charged shots once per frame, before the game moves them: from the dispatch (every loop that runs
  * Mega Man) or the after-run site, whichever comes first. */
-static uint64_t s_steered_frames[2] = {~0ull,~0ull};
+static uint64_t s_steered_frames[MM2_COOP_SEATS] = {~0ull,~0ull,~0ull};
 #define s_steered (s_steered_frames[mm2_coop_seat()])
 static void steer(void) {
     if (s_steered == mm2_bp_frame()) return;
@@ -413,13 +413,13 @@ void mm2_charge_configure(int enabled) {
 }
 
 void mm2_charge_reset(void) {
-    s_steered_frames[0] = s_steered_frames[1] = ~0ull;
+    for (int i = 0; i < MM2_COOP_SEATS; i++) s_steered_frames[i] = ~0ull;
     memset(s_players, 0, sizeof s_players);
     memset(s_stat, 0, sizeof s_stat);
-    s_last_counters[0] = s_last_counters[1] = 0;
+    for (int i = 0; i < MM2_COOP_SEATS; i++) s_last_counters[i] = 0;
 }
 void mm2_charge_reset_seat(int seat) {
-    if(seat<0 || seat>1)return;
+    if(seat<0 || seat>=MM2_COOP_SEATS)return;
     memset(&s_players[seat],0,sizeof s_players[seat]);
     s_last_counters[seat]=0;s_steered_frames[seat]=~0ull;
 }
@@ -442,7 +442,7 @@ int mm2_charge_state_get(uint8_t *buf, int cap) {
 }
 int mm2_charge_state_set(const uint8_t *buf, int len) {
     if (len != (int)sizeof s_players) return 0;
-    s_steered_frames[0] = s_steered_frames[1] = ~0ull;
+    for (int i = 0; i < MM2_COOP_SEATS; i++) s_steered_frames[i] = ~0ull;
     memcpy(s_players, buf, sizeof s_players);
     return 1;
 }

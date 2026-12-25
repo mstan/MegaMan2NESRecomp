@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(MegaMan2Recomp C CXX)
-set(NESRECOMP_GAME_VERSION "1.0.5" CACHE STRING "Game release version")
+set(NESRECOMP_GAME_VERSION "1.1.0" CACHE STRING "Game release version")
 set(NESRECOMP_MOD_AUTHOR "mstan")
 
 set(CMAKE_C_STANDARD 11)
@@ -26,6 +26,10 @@ file(READ "${mm2_proto_jump_png}" MM2_PROTO_JUMP_PNG_BYTES HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1,\n" MM2_PROTO_JUMP_PNG_BYTES "${MM2_PROTO_JUMP_PNG_BYTES}")
 file(READ "${mm2_proto_png}" MM2_PROTO_PNG_BYTES HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1,\n" MM2_PROTO_PNG_BYTES "${MM2_PROTO_PNG_BYTES}")
+set(mm2_bass_png "${CMAKE_CURRENT_SOURCE_DIR}/mods/preloaded/packages/mega-man-2-usa.character.protoman/1.0.0/assets/bass.png")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${mm2_bass_png}")
+file(READ "${mm2_bass_png}" MM2_BASS_PNG_BYTES HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1,\n" MM2_BASS_PNG_BYTES "${MM2_BASS_PNG_BYTES}")
 configure_file(src/mm2_proto_sheet.h.in "${CMAKE_CURRENT_BINARY_DIR}/mm2_proto_sheet.h" @ONLY)
 execute_process(COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/rom_profile.py" "${NESRECOMP_ROM}"
     RESULT_VARIABLE profile_result OUTPUT_VARIABLE profile OUTPUT_STRIP_TRAILING_WHITESPACE)
@@ -85,7 +89,7 @@ nesrecomp_add_cycle_game(MegaMan2Recomp
     RECOMPILER "${NESRECOMP_HOST_COMPILER}"
     SEED_FILE "${NESRECOMP_CYCLE_SEEDS}"
     GAME_ID "mega-man-2-${megaman2_variant}"
-    PLAYERS 2
+    PLAYERS 3
     REGION "${megaman2_region}"
     BOXART "${CMAKE_CURRENT_SOURCE_DIR}/boxart.tga"
     WIDESCREEN WIDESCREEN_OPTIONS "${CMAKE_CURRENT_SOURCE_DIR}/mods/widescreen_options.toml"
@@ -103,6 +107,10 @@ add_custom_command(TARGET MegaMan2Recomp POST_BUILD
 
 # Online co-op: this title opts in to the engine's netplay.
 nesrecomp_enable_recomp_net(MegaMan2Recomp)
+# Three local seats, but rooms seat two players (mm2_net.c): never offer a third.
+get_target_property(mm2_definitions MegaMan2Recomp COMPILE_DEFINITIONS)
+list(REMOVE_ITEM mm2_definitions NESRECOMP_GAME_PLAYERS=3)
+set_target_properties(MegaMan2Recomp PROPERTIES COMPILE_DEFINITIONS "${mm2_definitions};NESRECOMP_GAME_PLAYERS=2")
 
 # Disposable rollback fixtures never enter a production build.
 option(MM2_NETPLAY_TEST_BOOT "Allow exact current-build preadmission QA fixtures" OFF)

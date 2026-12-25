@@ -163,7 +163,10 @@ enum {
     MM2_TK_SLIDE = 6,   MM2_TK_SLIDE_N = 11,        /* the slide pose, part order */
     MM2_TK_DUST = 17,   MM2_TK_DUST_N = 3,
     MM2_TK_HURT = 20,   MM2_TK_HURT_N = 15,         /* the hurt-in-slide poses' distinct tiles */
-    MM2_TK_CHARACTER = 40,
+    MM2_TK_CHARACTER = 40,                          /* Proto Man's tiles, up to key 1023 */
+    /* 1024+key: seat 1's backport tiles; 1088+seat*16: each seat's weapon
+     * tiles; 1152+key: seat 2's backport tiles. */
+    MM2_TK_BASS = 1200,                             /* Bass's tiles, up to the last key */
     MM2_TP_KEYS = 2048, /* character tiles plus seat-qualified dynamic effects */
 };
 void mm2_tp_define(int key, const uint8_t *pix16);

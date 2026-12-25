@@ -9,8 +9,8 @@
 #include <string.h>
 typedef struct {
     char magic[4];uint8_t on,owner,reserved,frozen,initial_timer,clear;
-    uint64_t activations[2],depletions[2];
-    uint64_t rides[2][2];
+    uint64_t activations[MM2_COOP_SEATS],depletions[MM2_COOP_SEATS];
+    uint64_t rides[MM2_COOP_SEATS][MM2_COOP_SEATS];
 } Stopper;
 static Stopper T;
 static int exists(void) {return RAM(A_obj_ptr+2)==0x37 && (RAM(A_obj_flag+2)&OBJ_EXISTS);}
@@ -22,7 +22,10 @@ int mm2_coop_stop_blocks(void) {
 }
 void mm2_coop_stop_request(unsigned mask) {
     if(!mm2_coop_enabled())return;
-    T.reserved=T.owner?T.owner:(mask&1)?1:(mask&2)?2:0;
+    /* The lowest requesting seat reserves the single native stopper. */
+    int reserved=0;
+    for(int seat=0;seat<MM2_COOP_SEATS && !reserved;seat++)if(mask&(1u<<seat))reserved=seat+1;
+    T.reserved=(uint8_t)(T.owner?T.owner:reserved);
 }
 void mm2_coop_stop_controller(void) {
     if(!mm2_coop_enabled() || RAM(Z_weapon)!=6)return;
@@ -62,13 +65,15 @@ void mm2_coop_stop_tick(void) {
     } else if(RAM(Z_time_stopper)==1)T.frozen=1;
 }
 void mm2_coop_weapons_reset(void) {memset(&T,0,sizeof T);}
-void mm2_coop_item_stood(int rider,int owner) {T.rides[rider][owner]++;}
+void mm2_coop_item_stood(int rider,int owner) {
+    if(rider>=0 && rider<MM2_COOP_SEATS && owner>=0 && owner<MM2_COOP_SEATS)T.rides[rider][owner]++;
+}
 static int get(uint8_t *out,int cap) {
-    if(cap<sizeof T)return -1;memcpy(T.magic,"CW01",4);T.on=(uint8_t)mm2_coop_enabled();memcpy(out,&T,sizeof T);return sizeof T;
+    if(cap<sizeof T)return -1;memcpy(T.magic,"CW02",4);T.on=(uint8_t)mm2_coop_enabled();memcpy(out,&T,sizeof T);return sizeof T;
 }
 static int valid(const uint8_t *in,int len) {
     if(!len)return !mm2_coop_enabled();if(!in || len!=sizeof T)return 0;Stopper n;memcpy(&n,in,sizeof n);
-    return !memcmp(n.magic,"CW01",4) && n.on==mm2_coop_enabled() && n.owner<=2 && n.reserved<=2 &&
+    return !memcmp(n.magic,"CW02",4) && n.on==mm2_coop_enabled() && n.owner<=mm2_coop_players() && n.reserved<=mm2_coop_players() &&
         n.frozen<=1 && n.initial_timer<=1 && n.clear<=1 && (n.owner || (!n.frozen && !n.initial_timer));
 }
 static int set(const uint8_t *in,int len) {
@@ -85,7 +90,7 @@ int mm2_coop_weapons_json(char *out,int cap) {
         (unsigned long long)T.depletions[0],(unsigned long long)T.depletions[1],mm2_coop_read(0,0xA1),mm2_coop_read(1,0xA1),
         (unsigned long long)T.rides[0][0],(unsigned long long)T.rides[0][1],
         (unsigned long long)T.rides[1][0],(unsigned long long)T.rides[1][1]);
-    for(int seat=0;seat<2;seat++) {
+    for(int seat=0;seat<mm2_coop_players();seat++) {
         n+=snprintf(out+n,cap-n,"%s[",seat?",":"");
         for(int slot=2;slot<=4;slot++)n+=snprintf(out+n,cap-n,"%s[%d,%d,%d,%d,%d,%d,%d]",slot>2?",":"",
             mm2_coop_read(seat,(uint16_t)(A_obj_ptr+slot)),mm2_coop_read(seat,(uint16_t)(A_obj_flag+slot)),

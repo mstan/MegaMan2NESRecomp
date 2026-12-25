@@ -20,9 +20,9 @@ enum { MENU_ENTRY=0xC573, NMI_WAIT=0xC07F, TANK=12, NEXT=13,
 typedef struct {
     char magic[4];
     uint8_t on, active, owner, pending;
-    uint8_t cursor[2], page[2], held[2], previous[2], repeat[2], ready[2];
-    uint8_t image[2][PANEL_W*PANEL_H], palette[2][32];
-    uint64_t opens[2], selections[2], tanks[2];
+    uint8_t cursor[MM2_COOP_SEATS], page[MM2_COOP_SEATS], held[MM2_COOP_SEATS], previous[MM2_COOP_SEATS], repeat[MM2_COOP_SEATS], ready[MM2_COOP_SEATS];
+    uint8_t image[MM2_COOP_SEATS][PANEL_W*PANEL_H], palette[MM2_COOP_SEATS][32];
+    uint64_t opens[MM2_COOP_SEATS], selections[MM2_COOP_SEATS], tanks[MM2_COOP_SEATS];
     uint64_t capture_failures;
 } Menu;
 static Menu M;
@@ -59,7 +59,7 @@ static void capture_menu(void) {
     int stage=mm2_coop_world_stage();if(stage<0||stage>=14)stage=0;
     int bg=cyc_render_line_bg_table(80);
     CycModRegs original;cyc_mod_regs(&original);
-    for(int seat=0;seat<2;seat++) {
+    for(int seat=0;seat<mm2_coop_players();seat++) {
         uint8_t hp=(uint8_t)mm2_coop_read(seat,A_obj_hp),ammo[11];
         for(int i=0;i<11;i++)ammo[i]=(uint8_t)mm2_coop_read(seat,(uint16_t)(0x9C+i));
         if(!cyc_mod_isolate_begin()){M.capture_failures++;return;}
@@ -118,7 +118,7 @@ static int menu_hook(uint16_t addr) {
         int owner=M.pending?M.pending-1:mm2_coop_seat();M.pending=0;
         if(!mm2_coop_menu_ready(owner))return 1;
         M.active=1;M.owner=(uint8_t)owner;M.opens[owner]++;
-        for(int seat=0;seat<2;seat++) {
+        for(int seat=0;seat<mm2_coop_players();seat++) {
             M.cursor[seat]=(uint8_t)mm2_coop_read(seat,Z_weapon);
             M.page[seat]=(uint8_t)(M.cursor[seat]>=6&&M.cursor[seat]<=11);
             M.previous[seat]=M.held[seat];M.repeat[seat]=0;
@@ -127,7 +127,7 @@ static int menu_hook(uint16_t addr) {
         sound(0x32);
     } else {
         int resume=0,changed=0;
-        for(int seat=0;seat<2;seat++) {
+        for(int seat=0;seat<mm2_coop_players();seat++) {
             uint8_t held=M.held[seat],fresh=(uint8_t)(held&~M.previous[seat]);
             int allowed=(mm2_coop_independent() || seat==M.owner) && mm2_coop_menu_ready(seat);
             if(allowed) {
@@ -173,7 +173,7 @@ static int menu_hook(uint16_t addr) {
 static void input(void *ctx,uint8_t buttons[2]) {
     (void)ctx;
     if(!mm2_coop_enabled())return;
-    for(int seat=0;seat<2;seat++) {
+    for(int seat=0;seat<mm2_coop_players();seat++) {
         uint8_t held=reverse(nes_input_seat(seat+1));
         if(!M.active && !M.pending && (held&~M.held[seat]&BTN_START) && mm2_coop_menu_ready(seat))
             M.pending=(uint8_t)(seat+1);
@@ -188,15 +188,15 @@ static void input(void *ctx,uint8_t buttons[2]) {
 }
 static void power(void *ctx) {(void)ctx;memset(&M,0,sizeof M);}
 static int get(uint8_t *out,int cap) {
-    if(cap<sizeof M)return -1;memcpy(M.magic,"CM03",4);M.on=(uint8_t)mm2_coop_enabled();
+    if(cap<sizeof M)return -1;memcpy(M.magic,"CM04",4);M.on=(uint8_t)mm2_coop_enabled();
     memcpy(out,&M,sizeof M);return sizeof M;
 }
 static int valid(const uint8_t *in,int len) {
     if(!len)return !mm2_coop_enabled();if(!in || len!=sizeof M)return 0;
     Menu n;memcpy(&n,in,sizeof n);
-    if(memcmp(n.magic,"CM03",4)||n.on!=mm2_coop_enabled()||n.active>1||n.owner>1||
-       n.pending>2||(n.active&&n.pending))return 0;
-    for(int seat=0;seat<2;seat++) {
+    if(memcmp(n.magic,"CM04",4)||n.on!=mm2_coop_enabled()||n.active>1||n.owner>=mm2_coop_players()||
+       n.pending>mm2_coop_players()||(n.active&&n.pending))return 0;
+    for(int seat=0;seat<MM2_COOP_SEATS;seat++) {
         int id=n.cursor[seat];
         if(n.page[seat]>1||n.ready[seat]>1||id>NEXT||n.repeat[seat]>24||
            (id!=NEXT&&(n.page[seat]?(id<6||id>11):(id>5&&id!=TANK))))return 0;
@@ -237,7 +237,7 @@ uint32_t mm2_coop_menu_bg_color(int entry) {
 void mm2_coop_menu_draw(uint32_t *out,int W,int H,int own) {
     if(!mm2_coop_menu_active())return;
     int seat=own<0?M.owner:own;
-    if(seat<0||seat>1||!M.ready[seat])return;
+    if(seat<0||seat>=mm2_coop_players()||!M.ready[seat])return;
     int left=(W-256)/2+128;
     for(int y=0;y<PANEL_H;y++)for(int x=0;x<PANEL_W;x++) {
         int dx=left+x,dy=32+y;
@@ -247,6 +247,6 @@ void mm2_coop_menu_draw(uint32_t *out,int W,int H,int own) {
     }
     /* Page two's shared life count keeps a character-specific portrait. */
     int x=left+24,y=161;
-    if(M.page[seat] && mm2_coop_character(seat) && x>0 && x+16<=W && y+16<=H)
-        mm2_proto_life_icon(out,W,H,x,y,out[y*W+x-1]);
+    if(M.page[seat] && mm2_proto_available() && mm2_coop_character(seat) && x>0 && x+16<=W && y+16<=H)
+        mm2_char_life_icon(mm2_coop_character(seat),out,W,H,x,y,out[y*W+x-1]);
 }

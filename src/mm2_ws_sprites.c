@@ -38,7 +38,7 @@ typedef struct {
     int     z00_restore;
 } PageState;
 static PageState s_b;
-static struct {unsigned frame,generation;int kind,x,y;} s_sources[2][256];
+static struct {unsigned frame,generation;int kind,x,y;} s_sources[MM2_COOP_SEATS][256];
 static unsigned s_source_frame;
 static void source_part(Mm2Part *p,int object) {
     int physical=object<32?object:(RAM(RAM_zsprites_pointer)&31);
@@ -90,7 +90,7 @@ void mm2_sprites_reset(void) {
     for (int i = 0; i < 64; i++) s_b.owner[i] = -1;
     s_b.cur = -1;
     memset(&g_mm2_frame, 0, sizeof g_mm2_frame);
-    g_mm2_frame.version = 7;
+    g_mm2_frame.version = 8;
     memset(s_stat, 0, sizeof s_stat);
 }
 
@@ -208,10 +208,10 @@ static int part_hook(uint16_t addr) {
     p->attr = RAM(RAM_OAM + 2 + slot_off);
     if(RAM(RAM_zcurrent_stage)==1)p->attr|=0x20;
     p->key = (uint8_t)(slot_off >> 2);
-    p->flags = (mm2_coop_seat() ? 32 : 0) |
-        (mm2_proto_death_particle(RAM(RAM_zsprites_pointer) & 0x1F) ? MM2_PART_CHARACTER_EFFECT : 0);
+    p->flags = mm2_proto_death_particle(RAM(RAM_zsprites_pointer) & 0x1F) ? MM2_PART_CHARACTER_EFFECT : 0;
+    p->seat = (uint8_t)mm2_coop_seat();
     int pickup=mm2_proto_pickup_flags(RAM(RAM_zsprites_pointer));
-    if(pickup)p->flags=(uint8_t)((p->flags&~32)|pickup);
+    if(pickup) { p->flags=(uint8_t)(p->flags|pickup); p->seat=(uint8_t)mm2_proto_pickup_seat(RAM(RAM_zsprites_pointer)); }
     p->slot = 0xFF;
     s_b.objslot[s_b.count] = RAM(RAM_zsprites_pointer) & 0x1F;
     s_b.cur = s_b.count++;
@@ -282,11 +282,13 @@ int mm2_sprites_add_native(int rel, int y, int tile, int attr, int oam_slot, int
     /* Air Man applies background priority to all object sprites after the
      * native pass. Host parts have no OAM slot for that final update. */
     if(RAM(RAM_zcurrent_stage)==1)p->attr|=0x20;
-    p->flags = (oam_slot >= 0 ? MM2_PART_EMITTED : 0) | (mm2_coop_seat() ? 32 : 0);
-    if (mm2_proto_death_particle(obj) || (mm2_proto_enabled() && mm2_charge_kind(obj)))
+    p->flags = oam_slot >= 0 ? MM2_PART_EMITTED : 0;
+    p->seat = (uint8_t)mm2_coop_seat();
+    if (mm2_proto_death_particle(obj) || (mm2_proto_character() && mm2_charge_kind(obj)))
         p->flags |= MM2_PART_CHARACTER_EFFECT;
-    int pickup=mm2_proto_pickup_flags(s_add_obj>=0?s_add_obj:RAM(RAM_zsprites_pointer));
-    if(pickup)p->flags=(uint8_t)((p->flags&~32)|pickup);
+    int pickup_obj=s_add_obj>=0?s_add_obj:RAM(RAM_zsprites_pointer);
+    int pickup=mm2_proto_pickup_flags(pickup_obj);
+    if(pickup) { p->flags=(uint8_t)(p->flags|pickup); p->seat=(uint8_t)mm2_proto_pickup_seat(pickup_obj); }
     p->slot = 0xFF;
     if (oam_slot >= 0) s_bp_emit++; else s_bp_hidden++;
     s_b.objslot[s_b.count] = (uint8_t)(s_add_obj >= 0 ? s_add_obj : RAM(RAM_zsprites_pointer) & 0x1F);
@@ -307,8 +309,11 @@ void mm2_sprites_mark_character(int part,int key) {
         s_b.parts[part].character_key=(uint16_t)key;
     }
 }
-void mm2_sprites_mark_pickup(int part,int flags) {
-    if(s_enabled && part>=0 && part<s_b.count)s_b.parts[part].flags=(uint8_t)((s_b.parts[part].flags&~32)|flags);
+void mm2_sprites_mark_pickup(int part,int flags,int seat) {
+    if(s_enabled && part>=0 && part<s_b.count) {
+        s_b.parts[part].flags=(uint8_t)(s_b.parts[part].flags|flags);
+        s_b.parts[part].seat=(uint8_t)seat;
+    }
 }
 
 static int cmp_key(const void *a, const void *b) {
@@ -370,10 +375,11 @@ static void add_extra_part(int rel, int y, int tile, int attr, int slot, int fla
     p->tile = (uint8_t)tile;
     p->attr = (uint8_t)attr;
     p->key = 0;
-    p->flags = (uint8_t)(flags | (mm2_coop_seat() ? 32 : 0) | (mm2_proto_death_particle(slot) ||
-        (mm2_proto_enabled() && mm2_charge_kind(slot)) ? MM2_PART_CHARACTER_EFFECT : 0));
+    p->flags = (uint8_t)(flags | (mm2_proto_death_particle(slot) ||
+        (mm2_proto_character() && mm2_charge_kind(slot)) ? MM2_PART_CHARACTER_EFFECT : 0));
+    p->seat = (uint8_t)mm2_coop_seat();
     int pickup=mm2_proto_pickup_flags(slot);
-    if(pickup)p->flags=(uint8_t)((p->flags&~32)|pickup);
+    if(pickup) { p->flags=(uint8_t)(p->flags|pickup); p->seat=(uint8_t)mm2_proto_pickup_seat(slot); }
     p->slot = 0xFF;
     s_b.objslot[s_b.count] = (uint8_t)slot;
     s_b.count++;
@@ -389,7 +395,7 @@ int mm2_sprites_character_extra(int rel, int y, int tile, int attr, int obj) {
 }
 int mm2_sprites_world_extra(int rel,int y,int tile,int attr) {
     int part=s_b.count;add_extra_part(rel,y,tile,attr,31,0);
-    if(s_b.count>part)s_b.parts[part].flags=MM2_PART_EMITTED;
+    if(s_b.count>part) { s_b.parts[part].flags=MM2_PART_EMITTED; s_b.parts[part].seat=0; }
     return s_b.count>part;
 }
 
@@ -608,6 +614,7 @@ static int oam_dma_hook(uint16_t addr) {
         p->rel = o[3];
         p->key = (uint8_t)s;
         p->flags = hud[s] ? MM2_PART_HUD : MM2_PART_FOREIGN;
+        p->seat = 0;
         p->slot = (uint8_t)s;
         s_stat[hud[s] ? ST_HUD : ST_FOREIGN]++;
     }
@@ -655,7 +662,13 @@ static const struct { const char *id; } SITES[] = {
 
 void mm2_sprites_configure(int enabled) {
     s_enabled = enabled;
-    for (size_t i = 0; i < sizeof SITES / sizeof SITES[0]; i++) nes_mod_set_function_hook_enabled(SITES[i].id, enabled);
+    /* The character switch asks for the scene, so solo play with the character mod keeps track of it even while the
+     * picture is the console's own (Mega Man standing, widescreen off). */
+    int scene = enabled || mm2_proto_available();
+    for (size_t i = 0; i < sizeof SITES / sizeof SITES[0]; i++) {
+        const char *name = SITES[i].id + sizeof "mm2.widescreen." - 1;
+        nes_mod_set_function_hook_enabled(SITES[i].id, !strncmp(name, "scene-", 6) || !strcmp(name, "sprites") ? scene : enabled);
+    }
     if (probe_wanted()) {     /* the measuring observers also run with the mod off (they change nothing) */
         nes_mod_set_function_hook_enabled("mm2.widescreen.draw-max", 1);
         nes_mod_set_function_hook_enabled("mm2.widescreen.sprites-done", 1);
@@ -702,20 +715,20 @@ static int save_frame(uint8_t *data, int cap) {
 static int validate_frame(const uint8_t *data, int len) {
     if(!data || len!=sizeof(FrameRecord))return 0;
     FrameRecord r;memcpy(&r,data,sizeof r);
-    return r.magic==FRAME_RECORD_MAGIC && r.frame.version==7 && r.frame.native_arena<=1 && r.frame.native_background<=1 && r.frame.count<=MM2_MAX_PARTS &&
+    return r.magic==FRAME_RECORD_MAGIC && r.frame.version==8 && r.frame.native_arena<=1 && r.frame.native_background<=1 && r.frame.count<=MM2_MAX_PARTS &&
         r.page.count>=0 && r.page.count<=MM2_MAX_PARTS;
 }
 static int load_frame(const uint8_t *data, int len) {
     uint32_t version = 0;
     memset(&g_mm2_frame, 0, sizeof g_mm2_frame);
-    g_mm2_frame.version = 7;
+    g_mm2_frame.version = 8;
     page_reset();
     s_sprites_calls = 0;
     if (len == (int)sizeof(FrameRecord)) {
         static FrameRecord r;
         memcpy(&r, data, sizeof r);
         memcpy(&version, &r.frame, sizeof version);
-        if (version == 7 && r.magic == FRAME_RECORD_MAGIC) {
+        if (version == 8 && r.magic == FRAME_RECORD_MAGIC) {
             g_mm2_frame = r.frame;
             s_b = r.page;
             s_sprites_calls = r.sprites_calls;
@@ -723,7 +736,7 @@ static int load_frame(const uint8_t *data, int len) {
         }
     } else if (len == (int)sizeof g_mm2_frame) {
         memcpy(&version, data, sizeof version);
-        if (version == 7) memcpy(&g_mm2_frame, data, sizeof g_mm2_frame);
+        if (version == 8) memcpy(&g_mm2_frame, data, sizeof g_mm2_frame);
     }
     s_b.z00_restore = g_mm2_frame.z00_restore;   /* a state taken inside a part the hook had changed */
     s_b.z00 = g_mm2_frame.z00;

@@ -1,0 +1,6 @@
+# Mixed team: player three is a learner, player two plays normally. Player
+# three falls at 1600 and returns beside player one; player one's lethal hit
+# at 1700 hands the lead to player two instead of restarting the team.
+# Run --coop on --coop-players 3 --protoman on --coop-learner p3
+#     --coop-test-poke 1600:3:04A0:F0
+INCLUDE coop_trio_survivor.route
